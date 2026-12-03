@@ -2,6 +2,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.RingTheory.GradedAlgebra.Radical
 import Mathlib.RingTheory.Ideal.UFD
 import Mathlib.RingTheory.IntegralClosure.GoingDown
@@ -875,8 +876,7 @@ private lemma ringKrullDim_mvPolynomial_fin (k : Type*) [Field k] (m : ℕ) :
         · exact Ideal.bot_isMaximal
         · exact (hI.ne_top ht).elim))
       ringKrullDim_nonneg_of_nontrivial
-  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing, hk0,
-    Nat.card_eq_fintype_card, Fintype.card_fin, zero_add]
+  simp [MvPolynomial.ringKrullDim_of_isNoetherianRing, hk0]
 
 private lemma exists_hasAlgDim_of_nonempty {V : Set (Fin n → k)}
     (hV : IsAlgebraicSet V) (hne : V.Nonempty) : ∃ d ≤ n, HasAlgDim V d := by
@@ -1337,7 +1337,7 @@ private lemma totalDegree_mul_of_isDomain {k : Type*} [CommRing k] [IsDomain k] 
     rcases Finset.exists_mem_eq_sup q.support (MvPolynomial.support_nonempty.mpr hq)
         (fun s : σ →₀ ℕ => s.sum fun _ e => e) with ⟨α, hα, hαeq⟩
     have hc : (MvPolynomial.homogeneousComponent q.totalDegree q).coeff α = 0 := by
-      rw [h0, MvPolynomial.coeff_zero]
+      rw [h0, AddMonoidAlgebra.coeff_zero, Pi.zero_apply]
     have hdegα : Finsupp.degree α = q.totalDegree := hαeq.symm
     rw [MvPolynomial.coeff_homogeneousComponent, if_pos hdegα] at hc
     exact (MvPolynomial.mem_support_iff.mp hα) hc
@@ -2719,7 +2719,8 @@ private lemma exists_linear_shear_monic {k : Type*} [Field k] [Infinite k] {m : 
     have hdeg : α.degree = s := by
       have hs_eq : s = α.sum fun _ e => e := hαeq
       rw [hs_eq]; rfl
-    rw [MvPolynomial.coeff_homogeneousComponent, if_pos hdeg, MvPolynomial.coeff_zero] at hc
+    rw [MvPolynomial.coeff_homogeneousComponent, if_pos hdeg, AddMonoidAlgebra.coeff_zero,
+      Pi.zero_apply] at hc
     exact MvPolynomial.mem_support_iff.mp hα hc
   have hex_c : ∃ c : Fin (m + 1) → k, MvPolynomial.eval c H ≠ 0 := by
     by_contra hall
@@ -2889,7 +2890,7 @@ private lemma exists_linear_shear_monic {k : Type*} [Field k] [Infinite k] {m : 
   have hp_gt : ∀ j : ℕ, s < j → p.coeff j = 0 := by
     intro j hj
     ext α
-    rw [MvPolynomial.coeff_zero, MvPolynomial.finSuccEquiv_coeff_coeff]
+    rw [AddMonoidAlgebra.coeff_zero, Pi.zero_apply, MvPolynomial.finSuccEquiv_coeff_coeff]
     by_contra hne
     have hle := (MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)).trans hg_deg
     rw [Finsupp.sum, Finset.sum_subset (Finset.subset_univ _)
@@ -4679,7 +4680,7 @@ private lemma exists_hilbert_poly (k : Type*) [Field k] :
       ext α
       have hα : α = 0 := Subsingleton.elim _ _
       subst hα
-      rw [MvPolynomial.coeff_zero]
+      rw [AddMonoidAlgebra.coeff_zero, Pi.zero_apply]
       exact hf'.coeff_eq_zero (by simp; omega)
     unfold gradedHilbertFn
     have : Subsingleton (MvPolynomial.homogeneousSubmodule (Fin 0) k t) :=
@@ -5861,8 +5862,8 @@ private lemma totHomPart_mul {k : Type*} [CommSemiring k] {m : ℕ}
               by_cases hp2 : p.2 ≤ s - a
               · rw [if_pos hp2, MvPolynomial.coeff_homogeneousComponent,
                   if_neg (by omega), zero_mul]
-              · rw [if_neg hp2, MvPolynomial.coeff_zero, mul_zero]
-            · rw [if_neg hp1, MvPolynomial.coeff_zero, zero_mul]
+              · rw [if_neg hp2, AddMonoidAlgebra.coeff_zero, Pi.zero_apply, mul_zero]
+            · rw [if_neg hp1, AddMonoidAlgebra.coeff_zero, Pi.zero_apply, zero_mul]
         rw [Finset.sum_congr rfl hswap, Finset.sum_comm]
         refine Finset.sum_congr rfl fun p hp => ?_
         rw [Finset.mem_antidiagonal] at hp
@@ -5892,16 +5893,17 @@ private lemma totHomPart_mul {k : Type*} [CommSemiring k] {m : ℕ}
           by_cases hd1 : q.1.degree = a - p.1
           · rw [if_pos hd1, if_neg (by omega), mul_zero]
           · rw [if_neg hd1, zero_mul]
-        · rw [if_neg hp2, MvPolynomial.coeff_zero, mul_zero]
-      · rw [if_neg hp1, MvPolynomial.coeff_zero, zero_mul]
-  · rw [if_neg hj, MvPolynomial.coeff_zero, Finset.sum_eq_zero]
+        · rw [if_neg hp2, AddMonoidAlgebra.coeff_zero, Pi.zero_apply, mul_zero]
+      · rw [if_neg hp1, AddMonoidAlgebra.coeff_zero, Pi.zero_apply, zero_mul]
+  · rw [if_neg hj, AddMonoidAlgebra.coeff_zero, Pi.zero_apply, Finset.sum_eq_zero]
     intro a ha; rw [Finset.mem_range] at ha
     rw [Polynomial.coeff_mul, MvPolynomial.coeff_sum, Finset.sum_eq_zero]
     intro p hp; rw [Finset.mem_antidiagonal] at hp
     rw [coeff_totHomPart, coeff_totHomPart]
     by_cases hp1 : p.1 ≤ a
-    · rw [if_neg (show ¬ p.2 ≤ s - a by omega), mul_zero, MvPolynomial.coeff_zero]
-    · rw [if_neg hp1, zero_mul, MvPolynomial.coeff_zero]
+    · rw [if_neg (show ¬ p.2 ≤ s - a by omega), mul_zero, AddMonoidAlgebra.coeff_zero,
+      Pi.zero_apply]
+    · rw [if_neg hp1, zero_mul, AddMonoidAlgebra.coeff_zero, Pi.zero_apply]
 
 private lemma exists_totHomPart_ne_zero {k : Type*} [CommSemiring k] {m : ℕ}
     {R : Polynomial (MvPolynomial (Fin m) k)} (hR : R ≠ 0) :
@@ -5930,11 +5932,11 @@ private lemma exists_totHomPart_ne_zero {k : Type*} [CommSemiring k] {m : ℕ}
   have hex_α : ∃ α : Fin m →₀ ℕ, (R.coeff j).coeff α ≠ 0 := by
     by_contra hall
     exact hj (MvPolynomial.ext (R.coeff j) (0 : MvPolynomial (Fin m) k) fun α => by
-      rw [MvPolynomial.coeff_zero]; exact not_not.mp fun hne => hall ⟨α, hne⟩)
+      rw [AddMonoidAlgebra.coeff_zero, Pi.zero_apply]; exact not_not.mp fun hne => hall ⟨α, hne⟩)
   rcases hex_α with ⟨α, hα⟩
   have hne_part : totHomPart (j + α.degree) R ≠ 0 := fun h0 => by
     have hc := congrArg (fun p => (p.coeff j).coeff α) h0
-    simp only [Polynomial.coeff_zero, MvPolynomial.coeff_zero, coeff_totHomPart,
+    simp only [Polynomial.coeff_zero, AddMonoidAlgebra.coeff_zero, Pi.zero_apply, coeff_totHomPart,
       show j ≤ j + α.degree by omega, ↓reduceIte,
       show j + α.degree - j = α.degree by omega,
       MvPolynomial.coeff_homogeneousComponent] at hc
@@ -5954,7 +5956,7 @@ private lemma isTotalHomog_of_only_part {k : Type*} [CommSemiring k] {m M : ℕ}
     simpa [coeff_totHomPart, show j ≤ j + α.degree by omega,
       show j + α.degree - j = α.degree by omega, MvPolynomial.coeff_homogeneousComponent] using h0
   refine ⟨fun j hj => ?_, fun j hj => ?_⟩
-  · ext α; rw [MvPolynomial.coeff_zero]; exact hcoeff_zero j α (by omega)
+  · ext α; rw [AddMonoidAlgebra.coeff_zero, Pi.zero_apply]; exact hcoeff_zero j α (by omega)
   · intro α hα
     rw [finsupp_weight_one_eq_sum, ← finsupp_degree_eq_sum]
     by_contra hne
@@ -6242,7 +6244,7 @@ private lemma cone_projection_at_origin {k : Type*} [Field k] [IsAlgClosed k]
   have hF_mon : (MvPolynomial.finSuccEquiv k n F).Monic := by
     have hgt : ∀ j : ℕ, N < j → (MvPolynomial.finSuccEquiv k n F).coeff j = 0 := by
       intro j hj; ext α
-      rw [MvPolynomial.coeff_zero, MvPolynomial.finSuccEquiv_coeff_coeff]
+      rw [AddMonoidAlgebra.coeff_zero, Pi.zero_apply, MvPolynomial.finSuccEquiv_coeff_coeff]
       exact hFh.coeff_eq_zero (by
         rw [finsupp_degree_eq_sum, Fin.sum_univ_succ, Finsupp.cons_zero]; omega)
     have hN_c : (MvPolynomial.finSuccEquiv k n F).coeff N = 1 := by
@@ -7198,7 +7200,7 @@ private lemma binomial_poly_separation_lower_bound (k : Type*) [Field k] [Infini
       Polynomial.coeff_C_mul, Polynomial.coeff_C_mul]
     congr 1
     by_cases hmid : ∀ i : Fin n, 1 ≤ i.val → i.val ≤ c → α i = 0
-    · congr 1
+    · refine congrArg (fun q : Polynomial k => q.coeff r) ?_
       rw [Finsupp.prod, Finsupp.prod]
       refine Finset.prod_congr rfl fun i _ => ?_
       by_cases h0 : i.val = 0
