@@ -1,9 +1,12 @@
 module
 
+public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 @[expose] public section
+
+set_option maxSynthPendingDepth 3
 
 namespace Mathoverflow391224
 
