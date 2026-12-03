@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
@@ -71,7 +70,7 @@ noncomputable def homogenizePoly {k : Type*} [CommSemiring k] {n : ℕ}
   ∑ α ∈ f.support,
     MvPolynomial.monomial
       (Finsupp.equivFunOnFinite.symm (Fin.cons (f.totalDegree - ∑ i : Fin n, α i) (fun i => α i)))
-      (MvPolynomial.coeff α f)
+      (f.coeff α)
 
 /-- Homogeneous vanishing ideal in `k[x_0, ..., x_n]` of the projective closure of `V ⊆ k^n`. -/
 noncomputable def projClosureIdeal {k : Type*} [CommSemiring k] {n : ℕ}
