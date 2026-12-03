@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow391224.singling_out_formulation_equivalence",
+    "Mathoverflow391224.exact_boundary_and_hypersurface_classification",
+    "Mathoverflow391224.weighted_affine_bezout",
+    "Mathoverflow391224.irreducible_cone_projection",
+    "Mathoverflow391224.sharp_singling_out_upper_bound",
+    "Mathoverflow391224.binomial_family_exact_threshold",
+    "Mathoverflow391224.codimension_sandwich_and_refutations",
+    "Mathoverflow391224.not_mathoverflow_391224"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

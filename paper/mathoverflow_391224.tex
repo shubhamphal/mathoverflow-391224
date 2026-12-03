@@ -1,0 +1,1754 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amssymb,amsmath,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setlength{\textwidth}{6.1in}
+\setlength{\textheight}{8.6in}
+\setlength{\oddsidemargin}{0.2in}
+\setlength{\evensidemargin}{0.2in}
+\setlength{\topmargin}{0.0in}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[1]{\texttt{\detokenize{#1}}}
+
+\title[Singling Out Irreducible Components]{Singling Out Irreducible Components: Sharp Codimension Degree Bounds and Counterexamples}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 14Q20; Secondary 13P10, 14A10, 14C17.}
+\keywords{Affine algebraic sets, irreducible components, effective Bezout inequality, degree bounds, Hilbert polynomial, Noether normalization, binomial varieties, cone projection}
+
+\begin{document}
+
+\begin{abstract}
+We answer in the negative the questions posed by H A Helfgott on MathOverflow (Question~391224,
+April 2021) on the degree of polynomial equations needed to single out a top-dimensional
+irreducible component $V_0$ of an affine algebraic set $V \subseteq \mathbb{A}^n_k$ defined by
+polynomials of total degree at most $D$, and determine the worst-case singling-out degree
+$\Delta_k(n, d, D)$ across all triples $(n, d, D)$ over an arbitrary algebraically closed field
+$k$ of any characteristic. Here an algebraic set $W \subseteq \mathbb{A}^n_k$ singles out a
+$d$-dimensional irreducible component $V_0$ of a $d$-dimensional algebraic set $V$ if $V_0$ is the
+unique $d$-dimensional irreducible component of $V \cap W$; this formulation and the standalone
+variant (in which $W$ itself has dimension $d$ and unique $d$-dimensional component $V_0$) agree
+up to $\max(B, D)$. First, we determine all boundary and codimension-one thresholds exactly:
+$\Delta_k(n, d, 1) = 0$, $\Delta_k(n, n, D) = 0$, $\Delta_k(n, 0, D) = 1$ for $n \ge 1$ and
+$D \ge 2$, and $\Delta_k(n, n - 1, D) = D - 1$ for $n \ge 2$ and $D \ge 1$. Second, by a
+self-contained characteristic-free proof of the weighted affine B\'ezout inequality
+$\sum_Z (\deg Z) D^{\dim Z} \le D^n$ combined with a characteristic-free cone-projection
+construction requiring no separability assumptions, we prove that every top-dimensional component
+$V_0$ is singled out in $V$ by a single polynomial of total degree at most $D^{n - d} - 1$, and is
+set-theoretically cut out by finitely many polynomials of total degree at most $D^{n - d} - 1$
+whenever $V \neq V_0$. In particular, for codimension $n - d \le 2$ and unconditionally for all
+$1 \le n \le 3$, a single polynomial of total degree at most $D^2 - 1$ always suffices. Third, for
+all $d \ge 1$, $n \ge d + 2$, and $D \ge 2$, an explicit variety $V_{n, d, D} \subseteq
+\mathbb{A}^n_k$ cut out by $c = n - d$ binomials of total degree $D$ decomposes over every field
+$k$ into two $d$-dimensional components whose monomial component has exact minimum singling-out
+degree $(D - 1)^2 D^{n - d - 2} + 1$. Thus
+$(D - 1)^2 D^{n - d - 2} + 1 \le \Delta_k(n, d, D) \le D^{n - d} - 1$ with gap strictly smaller
+than $2 D^{n - d - 1}$, pinning the asymptotic leading term $D^{n - d}$ with leading constant $1$
+for every fixed codimension $c \ge 2$. Already at $n = 4$ and $d = 1$, the lower bound
+$(D - 1)^2 D + 1$ refutes both $O(D^2)$ and $O(n D^2)$; already for quadrics $D = 2$ and curves
+$d = 1$, the lower bound $2^{n - 3} + 1$ refutes every bound $f(D)(n^A + 1)$; and no two-variable
+polynomial bound $C (n^A D^B + 1)$ holds for any exponents $A, B \ge 0$. All results and proofs
+have been formalized and mechanically verified in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+Let $k$ be a field and $n \ge 0$ an integer. Write $k[X] = k[X_0, \dots, X_{n - 1}]$ for the
+polynomial ring in $n$ variables over $k$, graded by total degree $\deg f$, and identify the set of
+$k$-points of affine $n$-space $\mathbb{A}^n_k$ with $k^n$. For any subset $F \subseteq k[X]$, set
+\[
+Z(F) = \{x \in k^n : f(x) = 0 \text{ for all } f \in F\}
+\]
+(\leandecl{zeroLocus}). A subset $V \subseteq k^n$ is an \emph{affine algebraic set}
+(\leandecl{IsAlgebraicSet}) if $V = Z(F)$ for some $F \subseteq k[X]$, and is \emph{defined in
+degree at most $D$} ($D \in \mathbb{N}$; \leandecl{DefinedInDegree}) if $V = Z(F)$ for some subset
+$F \subseteq k[X]$ such that $\deg f \le D$ for every $f \in F$ (with the convention $\deg 0 = 0$).
+An algebraic set $Z \subseteq k^n$ is \emph{irreducible} (\leandecl{IsIrredAlgebraic}) if
+$Z \neq \emptyset$ and whenever $Z \subseteq V_1 \cup V_2$ for algebraic sets
+$V_1, V_2 \subseteq k^n$, one has $Z \subseteq V_1$ or $Z \subseteq V_2$. An \emph{irreducible
+component} of $V$ (\leandecl{IsIrredComponent}) is an inclusion-maximal irreducible algebraic
+subset $Z \subseteq V$; we write $\mathrm{Irr}(V)$ for the set of irreducible components of $V$. An
+algebraic set $V \subseteq k^n$ has \emph{Zariski dimension $d$} ($d \in \mathbb{N}$;
+\leandecl{HasAlgDim}), written $\dim V = d$, if $V$ admits a strictly increasing chain
+$C_0 \subsetneq C_1 \subsetneq \dots \subsetneq C_d$ of $d + 1$ irreducible algebraic subsets
+(\leandecl{HasIrredChain}) and admits no such chain of length greater than $d$.
+
+Given an algebraic set $V \subseteq k^n$ with $\dim V = d$ and a top-dimensional irreducible
+component $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = d$, we say that an algebraic set
+$W \subseteq k^n$ \emph{singles out $V_0$ in $V$} at dimension $d$ (\leandecl{SinglesOut}) if
+$V_0 \in \mathrm{Irr}(V \cap W)$ and every $Z \in \mathrm{Irr}(V \cap W)$ with $\dim Z = d$
+satisfies $Z = V_0$. Equivalently, $V_0 \subseteq W$ and no other $d$-dimensional irreducible
+component of $V$ is contained in $W$, so $V \cap W$ consists of $V_0$ together with algebraic
+subsets of dimension strictly less than $d$. We also say that $W$ \emph{singles out $V_0$ in the
+standalone sense in degree $B$} (\leandecl{SinglesOutStandalone}) if $W$ is defined in degree at
+most $B$, $\dim W = d$, $V_0 \in \mathrm{Irr}(W)$, and $V_0$ is the unique $d$-dimensional
+irreducible component of $W$.
+
+In MathOverflow Question~391224 \cite{Hel21}, H A Helfgott considered an affine algebraic set
+$V \subseteq \mathbb{A}^n$ defined in degree at most $D$ of dimension $d$ together with a
+$d$-dimensional irreducible component $V_0$ of $V$, and asked whether there always exists an affine
+algebraic set $W$ defined by equations of small degree such that $V \cap W$ has $V_0$ as its unique
+$d$-dimensional irreducible component. After initially asking about degree $O(n D)$, H A Helfgott
+noted in a comment exchange with user178109 in \cite{Hel21} the equivalence with the standalone
+variant in which $W$ itself has $V_0$ as its unique $d$-dimensional component, and then updated the
+question to ask whether degree $O(D^2)$, or $O(n D^2)$, always suffices. In a comment on
+\cite{Hel21}, D. Dona generalized an earlier $(n, D) = (3, 3)$ monomial-curve construction of
+Noam~D. Elkies (on MathOverflow Question~92506) to exhibit a curve $V \subseteq \mathbb{A}^3$
+defined by two degree-$D$ binomials whose singling-out degree grows like $(D - 1)^2$, refuting the
+initial $O(n D)$ bound while remaining compatible with both $O(D^2)$ and $O(n D^2)$.
+
+The purpose of this paper is to give a complete negative solution to the updated $O(D^2)$ and
+$O(n D^2)$ questions of H A Helfgott \cite{Hel21} (already for curves in $\mathbb{A}^4_k$), to rule
+out all separable bounds $f(D)(n^A + 1)$ (already for intersections of quadrics) as well as all
+two-variable polynomial bounds $C (n^A D^B + 1)$, and to establish matching singly exponential
+codimension upper and lower bounds over an arbitrary algebraically closed field $k$ of any
+characteristic, including exact values on every boundary stratum and the affirmative $D^2 - 1$
+bound throughout codimension $n - d \le 2$ and ambient dimension $n \le 3$. For an algebraically
+closed field $k$ and integers $0 \le d \le n$ and $D \ge 1$, define the worst-case singling-out
+degree
+\begin{equation}\label{eq:delta-def}
+\Delta_k(n, d, D) = \sup_{(V, V_0)} \min \{B \in \mathbb{N} :
+  \text{some } W \text{ defined in degree } \le B \text{ singles out } V_0 \text{ in } V\},
+\end{equation}
+where $(V, V_0)$ ranges over all affine algebraic sets $V \subseteq k^n$ defined in degree at most
+$D$ with $\dim V = d$ and all $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = d$. For every $D \ge 1$
+and $0 \le d \le n$, coordinate $d$-planes show that the index set in \eqref{eq:delta-def} is
+nonempty.
+
+Our results place the singling-out problem cleanly between two classical degree phenomena in
+effective algebraic geometry:
+\begin{itemize}[leftmargin=2em,itemsep=3pt]
+\item \emph{Singly exponential component isolation versus doubly exponential ideal membership.}
+  While ideal-membership certificates and Gr\"obner basis degrees in $k[X_0, \dots, X_{n - 1}]$ can
+  be doubly exponential $D^{2^{\Theta(n)}}$ by the constructions of Mayr and Meyer \cite{MM82} and
+  Dub\'e \cite{Dub90}, set-theoretic isolation of an irreducible component is governed strictly by
+  the affine B\'ezout inequality of Heintz \cite[Theorem~1]{Hei83} and Fulton
+  \cite[Section~8.4]{Ful98}, combined with cone projection (compare Heintz
+  \cite[Proposition~3]{Hei83} and Masser and W\"ustholz \cite{MW83}). We establish the sharp upper
+  bound $\Delta_k(n, d, D) \le D^{n - d} - 1$, attained even by a single hypersurface $W = Z(g)$,
+  in complete generality over any algebraically closed field $k$ of arbitrary characteristic and
+  with no separability hypotheses.
+\item \emph{High-degree isolated components from effective Nullstellensatz binomial systems.}
+  Systems of degree-$D$ binomials tying a high-exponent monomial locus to a degenerate coordinate
+  flat go back to Masser and W\"ustholz \cite{MW83}, Brownawell \cite{Bro87} (incorporating the
+  Masser--Philippon example), Koll\'ar \cite{Kol88}, and Jelonek \cite{Jel05} in the study of sharp
+  degree bounds for Hilbert's Nullstellensatz, and a three-variable variant underlies the
+  $(D - 1)^2$ observation of D. Dona in \cite{Hel21}. By pairing the closing equation
+  $X_0^{D - 1} X_{c - 1} - X_c = 0$ in codimension $c = n - d \ge 2$ with the chain
+  $X_j^D - X_{j - 1} X_c^{D - 1} = 0$ ($1 \le j \le c - 1$), we obtain a pure two-component
+  decomposition $V_{n, d, D} = F_{n, d} \cup M_{n, d, D}$ valid in every characteristic whose
+  monomial component has exact minimum singling-out degree
+  $e_1 = (D - 1)^2 D^{c - 2} + 1 = D^c - 2 D^{c - 1} + D^{c - 2} + 1$ (with top exponent
+  $e_c = (D - 1) D^{c - 1} + 1$, improving Elkies's bound $4$ to $5$ at $(n, D) = (3, 3)$ and
+  D. Dona's $(D - 1)^2$ to $(D - 1)^2 + 1$ for $n = 3$). Thus the ratio between our lower and upper
+  bounds equals $1 - 2 / D + O(D^{-2})$ and tends to $1$ as $D \to \infty$ for every fixed
+  codimension $c \ge 2$, matching the asymptotic leading term $D^c$ with constant $1$ uniformly in
+  $n \ge c + 1$ and $k$.
+\end{itemize}
+
+We now state our main results precisely; their corresponding exported Lean~4 theorem names in
+\texttt{Mathoverflow391224.lean} are indexed in Table~\ref{tab:thms}.
+
+\begin{proposition}[Finite generation and equivalence of formulations]\label{prop:equiv}
+Let $k$ be any field and $n \ge 0$ an integer.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item For every $B \ge 0$ and every subset $W \subseteq k^n$, the set $W$ is defined in degree at
+  most $B$ if and only if there exists a finite subset $G \subseteq k[X]$ with $\deg g \le B$ for
+  all $g \in G$ and $W = Z(G)$.
+\item Let $D, B, d \ge 0$, let $V \subseteq k^n$ be defined in degree at most $D$ with $\dim V = d$,
+  and let $V_0 \in \mathrm{Irr}(V)$ satisfy $\dim V_0 = d$. For every $W \subseteq k^n$, if $W$ is
+  defined in degree at most $B$ and singles out $V_0$ in $V$, then $V \cap W$ singles out $V_0$ in
+  the standalone sense in degree $\max(B, D)$; conversely, if $W$ singles out $V_0$ in the
+  standalone sense in degree $B$, then $W$ is defined in degree at most $B$ and singles out $V_0$
+  in $V$.
+\end{enumerate}
+\end{proposition}
+
+In particular, every lower bound for the intersection formulation holds verbatim for the standalone
+formulation, and any polynomial or $O(n D^2)$ upper bound holds for one formulation if and only if
+it holds for the other.
+
+\begin{theorem}[Exact boundary and hypersurface classification]\label{thm:boundary}
+Let $k$ be an algebraically closed field.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Linear systems $D = 1$.)} For all $n, d \ge 0$, every $V \subseteq k^n$ defined in
+  degree at most $1$ with $\dim V = d$, and every $V_0 \in \mathrm{Irr}(V)$, one has $V = V_0$, and
+  $W = k^n$ is defined in degree $0$ and singles out $V_0$ in $V$. Hence $\Delta_k(n, d, 1) = 0$.
+\item \emph{(Full dimension $d = n$.)} For all $n, D \ge 0$, every $V \subseteq k^n$ defined in
+  degree at most $D$ with $\dim V = n$, and every $V_0 \in \mathrm{Irr}(V)$, one has
+  $V = V_0 = k^n$, and $W = k^n$ is defined in degree $0$ and singles out $V_0$ in $V$. Hence
+  $\Delta_k(n, n, D) = 0$.
+\item \emph{(Zero-dimensional varieties $d = 0$.)} For all $n \ge 1$ and $D \ge 2$, every
+  $V \subseteq k^n$ defined in degree at most $D$ with $\dim V = 0$ and every
+  $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = 0$ satisfy $V_0 = \{a\}$ for some $a \in k^n$, so
+  $V_0$ is defined in degree $1$ and singles out $V_0$ in $V$, and moreover there exists a single
+  polynomial $g \in k[X]$ with $\deg g \le 1$ such that $Z(g)$ singles out $V_0$ in $V$;
+  conversely, there exists such a pair $(V, V_0)$ that cannot be singled out by any $W$ defined in
+  degree $0$. Hence $\Delta_k(n, 0, D) = 1$.
+\item \emph{(Hypersurfaces $d = n - 1$.)} For all $n \ge 2$ and $D \ge 1$, for every
+  $V \subseteq k^n$ defined in degree at most $D$ with $\dim V = n - 1$ and every
+  $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = n - 1$, there exists $g \in k[X]$ with
+  $\deg g \le D - 1$ such that $Z(g)$ singles out $V_0$ in $V$; conversely, when $D \ge 2$, the
+  reducible hypersurface $V = Z\bigl((X_1 - X_0^{D - 1})(X_1 - 1)\bigr)$ and its component
+  $V_0 = Z(X_1 - X_0^{D - 1})$ require degree $B \ge D - 1$ for every $W$ defined in degree at most
+  $B$ that singles out $V_0$ in $V$. Hence $\Delta_k(n, n - 1, D) = D - 1$.
+\end{enumerate}
+\end{theorem}
+
+To state the general upper bound in all codimensions, write $S = k[Y_0, Y_1, \dots, Y_n]$ for the
+homogeneous coordinate ring of $\mathbb{P}^n_k$, where $Y_0$ is the homogenizing variable and
+$Y_{i + 1}$ corresponds to $X_i$ ($0 \le i < n$). For $f = \sum_\alpha c_\alpha X^\alpha \in k[X]$
+of total degree $e = \deg f$, its homogenization (\leandecl{homogenizePoly}) is
+\[
+f^{\mathrm{hom}} = \sum_\alpha c_\alpha Y_0^{e - |\alpha|}
+  Y_1^{\alpha_0} \cdots Y_n^{\alpha_{n - 1}} \in S_e,
+\]
+where $|\alpha| = \sum_{i = 0}^{n - 1} \alpha_i$. For any subset $Z \subseteq k^n$, define its
+homogeneous projective closure ideal $I^{\mathrm{proj}}(Z) \subseteq S$
+(\leandecl{projClosureIdeal}) to be the ideal generated by $\{f^{\mathrm{hom}} : f \in I(Z)\}$,
+where $I(Z) = \{f \in k[X] : f|_Z = 0\}$, and let
+\[
+H_Z(t) = \dim_k \bigl(S_t / (S_t \cap I^{\mathrm{proj}}(Z))\bigr) \qquad (t \in \mathbb{N})
+\]
+(\leandecl{projHilbertFn}) be the projective Hilbert function of the projective closure
+$\overline{Z} \subseteq \mathbb{P}^n_k$ (see Hartshorne \cite[Section~I.7]{Har77} and Eisenbud
+\cite[Chapter~1]{Eis95}). We say that $Z$ has \emph{projective degree $\delta$} at dimension $d$
+(\leandecl{HasProjectiveDegree}), written $\deg Z = \delta$, if $\delta \ge 1$ and there exist
+$p \in \mathbb{Q}[T]$ and $t_0 \in \mathbb{N}$ such that $H_Z(t) = p(t)$ for all $t \ge t_0$, the
+coefficients $[T^j] p$ vanish for all $j > d$, and $\Gamma(d + 1) \cdot [T^d] p = \delta$, where
+$\Gamma(r + 1) = \prod_{j = 1}^r j$ denotes the factorial of $r \in \mathbb{N}$ (with
+$\Gamma(1) = 1$).
+
+\begin{theorem}[Weighted affine B\'ezout inequality]\label{thm:bezout}
+Let $k$ be an algebraically closed field, let $n \ge 0$ and $D \ge 1$ be integers, and let
+$V \subseteq k^n$ be an affine algebraic set defined in degree at most $D$. Then $\mathrm{Irr}(V)$
+is finite, $V = \bigcup_{Z \in \mathrm{Irr}(V)} Z$, every $Z \in \mathrm{Irr}(V)$ admits a unique
+Zariski dimension $\dim Z \le n$ and a unique projective degree $\deg Z \ge 1$, and
+\begin{equation}\label{eq:weighted-bezout}
+\sum_{Z \in \mathrm{Irr}(V)} (\deg Z) \, D^{\dim Z} \le D^n.
+\end{equation}
+In particular, if $V_0 \in \mathrm{Irr}(V)$ has $\dim V_0 = d$ and $V \neq V_0$, then $d < n$,
+$D \ge 2$, and $\deg V_0 \le D^{n - d} - 1$.
+\end{theorem}
+
+\begin{theorem}[Characteristic-free irreducible cone projection]\label{thm:cone}
+Let $k$ be an algebraically closed field of arbitrary characteristic, and let $V_0 \subseteq k^n$
+be an irreducible affine algebraic set with $\dim V_0 = d$ and $\deg V_0 = \delta$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Pointwise separation.)} For every $q \in k^n \setminus V_0$, there exists $g \in k[X]$
+  with $\deg g \le \delta$ such that $V_0 \subseteq Z(g)$ and $g(q) \neq 0$.
+\item \emph{(Simultaneous finite separation.)} For every finite subset
+  $Q \subseteq k^n \setminus V_0$, there exists a single polynomial $g \in k[X]$ with
+  $\deg g \le \delta$ such that $V_0 \subseteq Z(g)$ and $g(q) \neq 0$ for all $q \in Q$.
+\item \emph{(Finite set-theoretic cut-out.)} There exists a finite subset $G \subseteq k[X]$ with
+  $\deg g \le \delta$ for all $g \in G$ such that $V_0 = Z(G)$.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:cone} uses no separability or characteristic-zero assumption: in positive
+characteristic $p$, even when a generic linear projection onto a $(d + 1)$-dimensional linear
+subspace is inseparable, the minimal-degree polynomial over the Noether normalization variables
+annihilating the extra coordinate still has total degree bounded by $\delta$ via a direct graded
+Hilbert-function comparison. Combining Theorems~\ref{thm:bezout} and \ref{thm:cone} yields the
+sharp general upper bound.
+
+\begin{theorem}[Sharp $D^{n - d} - 1$ singling-out upper bound]\label{thm:upper}
+Let $k$ be an algebraically closed field, let $n, d \ge 0$ and $D \ge 1$ be integers, let
+$V \subseteq k^n$ be defined in degree at most $D$ with $\dim V = d$, and let
+$V_0 \in \mathrm{Irr}(V)$ satisfy $\dim V_0 = d$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Unconditional single-hypersurface isolation.)} There exists a single polynomial
+  $g \in k[X]$ with $\deg g \le D^{n - d} - 1$ such that $Z(g)$ singles out $V_0$ in $V$.
+\item \emph{(Standalone set-theoretic cut-out for reducible varieties.)} If $V \neq V_0$, then
+  $d < n$, $D \ge 2$, and there exists a finite subset $G \subseteq k[X]$ with
+  $\deg g \le D^{n - d} - 1$ for all $g \in G$ such that $V_0 = Z(G)$; consequently
+  $V \cap V_0 = V_0$, the component $V_0$ singles out itself in $V$, and $V_0$ singles out itself
+  in the standalone sense in degree $D^{n - d} - 1$.
+\item \emph{(Affirmative $D^2 - 1$ bound in codimension at most $2$.)} If $n - d \le 2$, then there
+  exists a single polynomial $g \in k[X]$ with $\deg g \le D^2 - 1$ such that $Z(g)$ singles out
+  $V_0$ in $V$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Role of the hypothesis $V \neq V_0$ in Theorem~\ref{thm:upper}(2)]\label{rem:v-ne-v0}
+The strictness condition $V \neq V_0$ is essential for the standalone cut-out in degree
+$D^{n - d} - 1$, whereas the intersection assertion in Theorem~\ref{thm:upper}(1) holds
+unconditionally even when $V = V_0$. Indeed, when $V = V_0$ (for instance, when
+$V = V_0 = Z(f) \subseteq k^n$ is an irreducible hypersurface of degree $D \ge 2$, so $n - d = 1$
+and $\deg V_0 = D > D - 1$), the zero polynomial $g = 0$ satisfies $\deg 0 = 0 \le D^{n - d} - 1$
+and $V \cap Z(0) = V_0$, singling out $V_0$ in $V$; by contrast, no nonzero polynomial of degree at
+most $D - 1$ vanishes on $Z(f)$, so $V_0$ itself is defined in degree $D$ and not in degree
+$D - 1$, in agreement with the $\max(B, D)$ shift of Proposition~\ref{prop:equiv}(2). Whenever
+$V \neq V_0$, some second irreducible component $Z_1 \in \mathrm{Irr}(V) \setminus \{V_0\}$
+contributes $(\deg Z_1) D^{\dim Z_1} \ge 1$ to \eqref{eq:weighted-bezout}, forcing
+$(\deg V_0) D^d \le D^n - 1$ and hence
+$\deg V_0 \le \lfloor (D^n - 1) / D^d \rfloor = D^{n - d} - 1$ by integrality of $\deg V_0$, even
+when $\dim Z_1 = 0$.
+\end{remark}
+
+We now introduce the explicit binomial family providing the matching lower bound in every
+codimension $c = n - d \ge 2$ and positive dimension $d \ge 1$. For integers $c \ge 2$ and
+$D \ge 2$, define the strictly increasing exponent sequence $(e_0, e_1, \dots, e_c)$
+(\leandecl{binomialExp}) by
+\begin{equation}\label{eq:exp-def}
+e_j = \begin{cases}
+1 & \text{if } j = 0, \\
+(D - 1)\bigl(D^{c - 1} - D^{c - 1 - j}\bigr) + 1 & \text{if } 1 \le j \le c - 1, \\
+(D - 1) D^{c - 1} + 1 & \text{if } j = c.
+\end{cases}
+\end{equation}
+In particular, the smallest exponent among $e_1, \dots, e_c$ is
+\[
+e_1 = (D - 1)\bigl(D^{c - 1} - D^{c - 2}\bigr) + 1 = (D - 1)^2 D^{c - 2} + 1.
+\]
+For any field $k$ and integers $d \ge 1$, $n \ge d + 2$, and $D \ge 2$, put $c = n - d$ (so
+$2 \le c \le n - 1$, giving $c + 1$ constrained variables $X_0, X_1, \dots, X_c$ and $d - 1$ free
+variables $X_{c + 1}, \dots, X_{n - 1}$), and let $\mathcal{G}_{n, d, D} \subseteq k[X]$
+(\leandecl{binomialGenerators}) be the $c$-element set of degree-$D$ binomials
+\begin{equation}\label{eq:binom-gens}
+h_0 = X_0^{D - 1} X_{c - 1} - X_c, \qquad
+h_j = X_j^D - X_{j - 1} X_c^{D - 1} \quad (1 \le j \le c - 1).
+\end{equation}
+Define the affine algebraic sets $V_{n, d, D}$ (\leandecl{binomialVariety}), $F_{n, d}$
+(\leandecl{flatComponent}), and $M_{n, d, D}$ (\leandecl{monomialComponent}) in $k^n$ by
+\begin{align*}
+V_{n, d, D} &= Z(\mathcal{G}_{n, d, D}), \\
+F_{n, d} &= \{x \in k^n : x_j = 0 \text{ for all } 1 \le j \le c\}, \\
+M_{n, d, D} &= \{x \in k^n : x_j = x_0^{e_j} \text{ for all } 1 \le j \le c\}.
+\end{align*}
+
+\begin{theorem}[Sharpened characteristic-free binomial family and exact threshold]\label{thm:binomial}
+Let $k$ be any field, let $d \ge 1$, $n \ge d + 2$, and $D \ge 2$ be integers, and put
+$c = n - d \ge 2$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Exact two-component decomposition over every field.)} As subsets of $k^n$,
+  \[
+  V_{n, d, D} = F_{n, d} \cup M_{n, d, D}.
+  \]
+\item \emph{(Degree lower bound over every infinite field.)} Assume $k$ is infinite. Every
+  polynomial $f \in k[X]$ that vanishes on $M_{n, d, D}$ and does not vanish identically on
+  $F_{n, d}$ satisfies
+  \[
+  \deg f \ge e_1 = (D - 1)^2 D^{n - d - 2} + 1.
+  \]
+\item \emph{(Exact minimum singling-out degree over every algebraically closed field.)} Assume $k$
+  is algebraically closed. Then $V_{n, d, D}$ is defined in degree at most $D$ and satisfies
+  $\dim V_{n, d, D} = d$; the subsets $F_{n, d}$ and $M_{n, d, D}$ are distinct $d$-dimensional
+  irreducible components of $V_{n, d, D}$; the single binomial $g = X_1 - X_0^{e_1}$ satisfies
+  $\deg g = (D - 1)^2 D^{n - d - 2} + 1$, $V_{n, d, D} \cap Z(g) = M_{n, d, D}$, and singles out
+  $M_{n, d, D}$ in $V_{n, d, D}$; and every algebraic set $W \subseteq k^n$ defined in degree at
+  most $B$ that singles out $M_{n, d, D}$ in $V_{n, d, D}$ satisfies
+  \[
+  B \ge (D - 1)^2 D^{n - d - 2} + 1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Combining Theorems~\ref{thm:boundary}, \ref{thm:upper}, and \ref{thm:binomial} gives a complete
+description of $\Delta_k(n, d, D)$ across all triples $(n, d, D)$ and refutes all fixed-exponent,
+separable, and two-variable polynomial degree bounds.
+
+\begin{theorem}[Codimension sandwich, affirmative $n \le 3$ bound, and general
+refutations]\label{thm:sandwich}
+Let $k$ be an algebraically closed field of arbitrary characteristic.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Two-sided codimension sandwich.)} For all integers $d \ge 1$, $n \ge d + 2$, and
+  $D \ge 2$,
+  \begin{equation}\label{eq:sandwich}
+  (D - 1)^2 D^{n - d - 2} + 1 \le \Delta_k(n, d, D) \le D^{n - d} - 1,
+  \end{equation}
+  and the gap satisfies
+  \[
+  (D^{n - d} - 1) - \bigl((D - 1)^2 D^{n - d - 2} + 1\bigr)
+    = (2 D - 1) D^{n - d - 2} - 2 < 2 D^{n - d - 1}.
+  \]
+  Moreover, the upper bound $D^{n - d} - 1$ is always achieved by a single hypersurface $W = Z(g)$.
+\item \emph{(Unconditional $D^2 - 1$ bound in ambient dimension $n \le 3$.)} For all integers
+  $1 \le n \le 3$, $D \ge 1$, and $d \ge 0$, every $V \subseteq k^n$ defined in degree at most $D$
+  with $\dim V = d$, and every $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = d$, there exists a single
+  polynomial $g \in k[X]$ with $\deg g \le D^2 - 1$ such that $Z(g)$ singles out $V_0$ in $V$.
+\item \emph{(Refutation of every fixed degree exponent $D^B$.)} For every integer $B \ge 0$, there
+  is no constant $C \in \mathbb{N}$ such that for all $D \ge 1$, every curve
+  $V \subseteq k^{B + 3}$ defined in degree at most $D$ with $\dim V = 1$, and every
+  $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = 1$, some $W$ defined in degree at most $C (D^B + 1)$
+  singles out $V_0$ in $V$.
+\item \emph{(Exponential lower bound in $n$ for quadrics and refutation of separable bounds.)} For
+  every function $f : \mathbb{N} \to \mathbb{N}$ and every integer $A \ge 0$, it is false that for
+  all $n \ge 1$, every curve $V \subseteq k^n$ defined by quadrics ($D = 2$) with $\dim V = 1$, and
+  every $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = 1$, some $W$ defined in degree at most
+  $f(2)(n^A + 1)$ singles out $V_0$ in $V$. Indeed, $\Delta_k(n, 1, 2) \ge 2^{n - 3} + 1$ for every
+  $n \ge 3$.
+\item \emph{(Refutation of all two-variable polynomial bounds.)} For all integers $A, B \ge 0$,
+  there is no constant $C \in \mathbb{N}$ such that for all $n \ge 1$, $D \ge 1$, $d \ge 0$, every
+  $V \subseteq k^n$ defined in degree at most $D$ with $\dim V = d$, and every
+  $V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = d$, some $W$ defined in degree at most
+  $C (n^A D^B + 1)$ singles out $V_0$ in $V$.
+\end{enumerate}
+\end{theorem}
+
+Specializing Theorem~\ref{thm:sandwich} to $(A, B) = (1, 2)$ (or evaluating
+Theorem~\ref{thm:binomial} directly at $n = 4$, $d = 1$, and $D = 4 C + 4$) resolves MathOverflow
+Question~391224 \cite{Hel21}.
+
+\begin{corollary}[Negative resolution of Question~391224 of H A Helfgott
+\cite{Hel21}]\label{cor:mo391224}
+Let $k$ be an algebraically closed field (in particular $k = \mathbb{C}$). There does not exist an
+integer $C \ge 0$ such that for all $n \ge 1$, $D \ge 1$, and $d \ge 0$, every affine algebraic set
+$V \subseteq k^n$ defined in degree at most $D$ with $\dim V = d$, and every
+$V_0 \in \mathrm{Irr}(V)$ with $\dim V_0 = d$, there exists an affine algebraic set
+$W \subseteq k^n$ defined in degree at most $C (n D^2 + 1)$ that singles out $V_0$ in $V$.
+Explicitly, for every $C \ge 0$, at $n = 4$, $d = 1$, and $D = 4 C + 4$, the curve
+$V_{4, 1, D} \subseteq k^4$ is cut out by three binomials of degree $D$ and its component
+$M_{4, 1, D}$ requires degree at least
+\[
+(D - 1)^2 D + 1 = C (4 D^2 + 1) + 32 C^2 + 67 C + 37 > C (4 D^2 + 1)
+\]
+in both the intersection and standalone formulations.
+\end{corollary}
+
+Table~\ref{tab:regimes} summarizes the behavior of $\Delta_k(n, d, D)$ across all regimes of
+$(n, d, D)$ over any algebraically closed field $k$. In the final row at $c = n - d = 2$ and
+$D = 2$, Theorem~\ref{thm:sandwich}(1) gives the two-element interval
+$2 \le \Delta_k(n, n - 2, 2) \le 3$; we do not claim that the value $3$ is attained there (see
+Remark~\ref{rem:twisted-cubic}).
+
+\begin{table}[htbp]
+\centering
+\caption{Classification of $\Delta_k(n, d, D)$ over any algebraically closed field $k$.}
+\label{tab:regimes}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Regime ($0 \le d \le n$, $D \ge 1$) & Worst-case degree $\Delta_k(n, d, D)$ & Reference \\
+\midrule
+$D = 1$, all $0 \le d \le n$ & $0$ (exact) & Theorem~\ref{thm:boundary}(1) \\
+$d = n$, all $D \ge 1$ & $0$ (exact) & Theorem~\ref{thm:boundary}(2) \\
+$d = 0$, $n \ge 1$, $D \ge 2$ & $1$ (exact) & Theorem~\ref{thm:boundary}(3) \\
+$d = n - 1$, $n \ge 2$, $D \ge 1$ & $D - 1$ (exact) & Theorem~\ref{thm:boundary}(4) \\
+$1 \le d \le n - 2$, $D \ge 2$, $c = n - d$ & $[(D - 1)^2 D^{c - 2} + 1,\, D^c - 1]$ &
+  Theorem~\ref{thm:sandwich}(1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Organization of the paper}
+Section~\ref{sec:prelim} establishes the Zariski-topological, Nullstellensatz, and Krull-dimension
+preliminaries and proves Proposition~\ref{prop:equiv}. Section~\ref{sec:boundary} proves the exact
+boundary and codimension-one classification (Theorem~\ref{thm:boundary}). Section~\ref{sec:bezout}
+gives a self-contained characteristic-free development of homogenization, graded linear Noether
+normalization, exact affine-cone Krull dimension, the Hilbert--Serre theorem, graded prime
+filtration, and hypersurface B\'ezout slicing, proving Theorem~\ref{thm:bezout}.
+Section~\ref{sec:cone} proves the characteristic-free cone-projection theorem
+(Theorem~\ref{thm:cone}) and deduces the sharp $D^{n - d} - 1$ upper bound
+(Theorem~\ref{thm:upper}). Section~\ref{sec:binomial} analyzes the sharpened binomial family
+$V_{n, d, D}$ and proves Theorem~\ref{thm:binomial}. Section~\ref{sec:sandwich} combines these
+ingredients to prove Theorem~\ref{thm:sandwich} and Corollary~\ref{cor:mo391224}.
+Section~\ref{sec:lean} documents the Lean~4 formalization and gives declaration-level tables.
+
+\section{Algebraic preliminaries and equivalence of formulations}\label{sec:prelim}
+
+Let $k$ be a field and $n \ge 0$. Recall that $k[X] = k[X_0, \dots, X_{n - 1}]$ is a Noetherian
+unique factorization domain of Krull dimension $n$. For $F, G \subseteq k[X]$, one has
+$Z(F) \cap Z(G) = Z(F \cup G)$, $Z(\emptyset) = Z(\{0\}) = k^n$, and $Z(\{1\}) = \emptyset$; if
+$V_1 = Z(F_1)$ and $V_2 = Z(F_2)$, then $V_1 \cup V_2 = Z(\{f_1 f_2 : f_1 \in F_1,\, f_2 \in
+F_2\})$ because $k$ is an integral domain. For any ideal $J \subseteq k[X]$, $Z(J) = Z(F)$ whenever
+$J = (F)$, and for any subset $S \subseteq k^n$ the vanishing ideal
+$I(S) = \{f \in k[X] : f|_S = 0\}$ is a radical ideal satisfying $S \subseteq Z(I(S))$, with
+equality $Z(I(S)) = S$ if and only if $S$ is an algebraic set.
+
+\begin{lemma}[Elementary properties of components, dimension, and degree]\label{lem:elem}
+Let $k$ be a field and $n \ge 0$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item For every $B \ge 0$, every subset $W \subseteq k^n$ defined in degree at most $B$ has the
+  form $W = Z(G)$ for a finite subset $G \subseteq k[X]$ with $\deg g \le B$ for all $g \in G$.
+\item If $V_1$ is defined in degree at most $D_1$ and $V_2$ is defined in degree at most $D_2$,
+  then $V_1 \cap V_2$ is defined in degree at most $\max(D_1, D_2)$.
+\item If $V_0 \in \mathrm{Irr}(V)$ and $V_0 \subseteq V' \subseteq V$, then
+  $V_0 \in \mathrm{Irr}(V')$.
+\item If $Z \subseteq V$ is an irreducible algebraic set with $\dim V = d$ and $\dim Z = d$, then
+  $Z \in \mathrm{Irr}(V)$.
+\item If $V' \subseteq V$ are algebraic sets with $\dim V = d$ and $V'$ admits an irreducible chain
+  of length $d$ (in particular, if $V'$ contains a subset $V_0$ with $\dim V_0 = d$), then
+  $\dim V' = d$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Suppose $W = Z(F)$ with $\deg f \le B$ for all $f \in F$, and let $J = (F) \subseteq k[X]$.
+Because $k[X]$ is Noetherian, $J$ is finitely generated, say $J = (h_1, \dots, h_m)$. Expressing
+each $h_i = \sum_{j = 1}^{r_i} a_{i, j} f_{i, j}$ as a finite $k[X]$-linear combination of elements
+$f_{i, j} \in F$ and setting $G = \{f_{i, j} : 1 \le i \le m,\, 1 \le j \le r_i\}$, we obtain a
+finite subset $G \subseteq F$ satisfying $(G) = J$. Hence $\deg g \le B$ for all $g \in G$ and
+$Z(G) = Z((G)) = Z(J) = Z(F) = W$.
+
+(2) Writing $V_1 = Z(F_1)$ and $V_2 = Z(F_2)$ with $\deg f \le D_\nu$ on $F_\nu$, we have
+$V_1 \cap V_2 = Z(F_1 \cup F_2)$ and $\deg f \le \max(D_1, D_2)$ for all $f \in F_1 \cup F_2$.
+
+(3) The set $V_0$ is irreducible and contained in $V'$; any irreducible algebraic set $Z'$ with
+$V_0 \subseteq Z' \subseteq V'$ also satisfies $Z' \subseteq V$, whence $Z' = V_0$ by maximality in
+$V$.
+
+(4) Let $Z'$ be an irreducible algebraic set with $Z \subseteq Z' \subseteq V$. If
+$Z \subsetneq Z'$, appending $Z'$ to a strictly increasing chain
+$C_0 \subsetneq \dots \subsetneq C_d$ of irreducible algebraic subsets of $Z$ produces a strictly
+increasing chain of $d + 2$ irreducible algebraic subsets of $V$, contradicting $\dim V = d$. Thus
+$Z' = Z$, so $Z \in \mathrm{Irr}(V)$.
+
+(5) Every chain of irreducible algebraic subsets of $V'$ is also a chain in $V$, hence has length
+at most $d$; together with a chain of length $d$ in $V'$, this gives $\dim V' = d$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:equiv}]
+Part~(1) is Lemma~\ref{lem:elem}(1), the converse being tautological. For part~(2), assume that $V$
+is defined in degree at most $D$ with $\dim V = d$ and that $V_0 \in \mathrm{Irr}(V)$ has
+$\dim V_0 = d$.
+
+Suppose first that $W$ is defined in degree at most $B$ and singles out $V_0$ in $V$. Set
+$W' = V \cap W$. By Lemma~\ref{lem:elem}(2), $W'$ is defined in degree at most $\max(B, D)$. Since
+$V_0 \in \mathrm{Irr}(W')$, we have $V_0 \subseteq W' \subseteq V$; as $\dim V_0 = \dim V = d$,
+Lemma~\ref{lem:elem}(5) gives $\dim W' = d$. By definition of $W$ singling out $V_0$ in $V$, we
+have $V_0 \in \mathrm{Irr}(W')$ and every $Z \in \mathrm{Irr}(W')$ with $\dim Z = d$ equals $V_0$.
+Thus $W' = V \cap W$ singles out $V_0$ in the standalone sense in degree $\max(B, D)$.
+
+Conversely, suppose $W$ singles out $V_0$ in the standalone sense in degree $B$. Then $W$ is
+defined in degree at most $B$, $\dim W = d$, and $V_0 \in \mathrm{Irr}(W)$. Since $V_0 \subseteq V$
+and $V_0 \subseteq W$, we have $V_0 \subseteq V \cap W \subseteq V$, so Lemma~\ref{lem:elem}(3)
+gives $V_0 \in \mathrm{Irr}(V \cap W)$. Next, let $Z \in \mathrm{Irr}(V \cap W)$ satisfy
+$\dim Z = d$. Then $Z$ is an irreducible algebraic subset of $W$ with $\dim Z = d = \dim W$, so
+Lemma~\ref{lem:elem}(4) implies $Z \in \mathrm{Irr}(W)$. By uniqueness of the $d$-dimensional
+component of $W$, we conclude that $Z = V_0$. Therefore $W$ singles out $V_0$ in $V$.
+\end{proof}
+
+We also record the standard dictionary between irreducible algebraic sets, prime ideals, and Krull
+dimension over an algebraically closed field (Hartshorne \cite[Section~I.1]{Har77} and Eisenbud
+\cite[Chapters~1 and~8]{Eis95}).
+
+\begin{lemma}[Nullstellensatz and Krull-dimension dictionary]\label{lem:nss}
+Let $k$ be an algebraically closed field and $n \ge 0$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item For every ideal $J \subseteq k[X]$, $I(Z(J)) = \sqrt{J}$. The maps $Z \mapsto I(Z)$ and
+  $P \mapsto Z(P)$ are inclusion-reversing bijections between irreducible affine algebraic sets in
+  $k^n$ and prime ideals of $k[X]$ (\leandecl{isIrredAlgebraic_iff_isPrime}).
+\item For every algebraic set $V \subseteq k^n$, the map $Z \mapsto I(Z)$ is a bijection from
+  $\mathrm{Irr}(V)$ onto the finite set $\mathrm{Min}(I(V))$ of minimal prime ideals over $I(V)$,
+  as recorded in \leandecl{isIrredComponent_iff_minimalPrime}, and satisfies the covering
+  $V = \bigcup_{Z \in \mathrm{Irr}(V)} Z$ (\leandecl{exists_finset_irredComponents}). Moreover,
+  every irreducible algebraic subset $Y \subseteq V$ is contained in some $Z \in \mathrm{Irr}(V)$
+  (\leandecl{exists_irredComponent_superset}).
+\item For every nonempty algebraic set $V \subseteq k^n$, there is a unique $d \in \mathbb{N}$ with
+  $0 \le d \le n$ and $\dim V = d$, and it equals the Krull dimension
+  $\dim_{\mathrm{Krull}}(k[X] / I(V))$ as well as $\max_{Z \in \mathrm{Irr}(V)} \dim Z$
+  (\leandecl{hasAlgDim_iff_ringKrullDim}, \leandecl{exists_hasAlgDim_of_nonempty}). In particular,
+  if $Y \subsetneq Z$ are irreducible algebraic sets, then $\dim Y < \dim Z$.
+\item An algebraic set $W \subseteq k^n$ singles out a $d$-dimensional component
+  $V_0 \in \mathrm{Irr}(V)$ of a $d$-dimensional algebraic set $V$ if and only if
+  $V_0 \subseteq W$ and $Z \not\subseteq W$ for every $Z \in \mathrm{Irr}(V) \setminus \{V_0\}$
+  with $\dim Z = d$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is Hilbert's Nullstellensatz together with the elementary equivalence between
+irreducibility of an algebraic set $Z$ and primality of the radical ideal $I(Z)$. In (2), inclusion
+reversal sends maximal irreducible subsets of $V$ to minimal primes over $I(V)$; finiteness of
+$\mathrm{Min}(I(V))$ follows from Noetherian induction on radical ideals in $k[X]$, and for each
+$x \in V$ the maximal ideal $\mathfrak{m}_x = (X_0 - x_0, \dots, X_{n - 1} - x_{n - 1})$ contains
+$I(V)$ and hence contains some $P \in \mathrm{Min}(I(V))$, giving $x \in Z(P)$. Similarly, if
+$Y \subseteq V$ is irreducible, then $I(Y) \supseteq I(V)$ is prime and contains some
+$P \in \mathrm{Min}(I(V))$, so $Y \subseteq Z(P) \in \mathrm{Irr}(V)$. In (3), inclusion reversal
+identifies strictly increasing chains $C_0 \subsetneq \dots \subsetneq C_m$ of irreducible
+algebraic subsets of $V$ with strictly decreasing chains $P_0 \supsetneq \dots \supsetneq P_m$ of
+prime ideals of $k[X] / I(V)$; since $\dim_{\mathrm{Krull}} k[X] = n$
+(\leandecl{ringKrullDim_mvPolynomial_fin}) and $V \neq \emptyset$ means $I(V) \neq k[X]$, this
+supremum is a finite integer $d \in \{0, \dots, n\}$, equal to the maximum over
+$P \in \mathrm{Min}(I(V))$, and strict containment $Y \subsetneq Z$ increases maximal chain length
+by at least $1$.
+
+For (4), if $W$ singles out $V_0$, then $V_0 \subseteq V \cap W \subseteq W$, while any
+$d$-dimensional $Z \in \mathrm{Irr}(V)$ contained in $W$ lies in $\mathrm{Irr}(V \cap W)$ by
+Lemma~\ref{lem:elem}(3) and hence equals $V_0$. Conversely, assume $V_0 \subseteq W$ and
+$Z' \not\subseteq W$ for every $d$-dimensional $Z' \in \mathrm{Irr}(V) \setminus \{V_0\}$. Then
+$V_0 \in \mathrm{Irr}(V \cap W)$ by Lemma~\ref{lem:elem}(3). If $Z \in \mathrm{Irr}(V \cap W)$ has
+$\dim Z = d$, then by (2) we have $Z \subseteq Z'$ for some $Z' \in \mathrm{Irr}(V)$; since
+$d = \dim Z \le \dim Z' \le \dim V = d$, strict containment $Z \subsetneq Z'$ is ruled out by (3),
+so $Z = Z'$ and therefore $Z' \subseteq W$, forcing $Z = Z' = V_0$.
+\end{proof}
+
+\section{Exact boundary and hypersurface classification}\label{sec:boundary}
+
+In this section we prove Theorem~\ref{thm:boundary} over an arbitrary algebraically closed field
+$k$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:boundary}]
+(1) Assume $V = Z(F) \subseteq k^n$ with $\deg f \le 1$ for all $f \in F$, $\dim V = d$, and
+$V_0 \in \mathrm{Irr}(V)$. Since $V_0 \neq \emptyset$, choose $x^{(0)} \in V_0$. Each $f \in F$ has
+the affine-linear form $f = c_f + \ell_f$ with $c_f \in k$ and
+$\ell_f = \sum_{i = 0}^{n - 1} a_{f, i} X_i$ linear homogeneous; since $f(x^{(0)}) = 0$, we have
+$f(x) = \ell_f(x - x^{(0)})$, so $V = x^{(0)} + U$, where
+$U = \{u \in k^n : \ell_f(u) = 0 \text{ for all } f \in F\}$ is a $k$-linear subspace of $k^n$.
+Choose a $k$-basis $v^{(1)}, \dots, v^{(m)}$ of $U$ ($m = \dim_k U$). The polynomial map
+$\Phi : k^m \to V$ given by $\Phi(t_1, \dots, t_m) = x^{(0)} + \sum_{j = 1}^m t_j v^{(j)}$ is
+surjective. Because $k$ is infinite, $k^m$ is irreducible: if $g_1 g_2 = 0$ on $k^m$, then
+$g_1 g_2 = 0$ in the integral domain $k[T_1, \dots, T_m]$ by induction on $m$, so $g_1 = 0$ or
+$g_2 = 0$. Pulling back along $\Phi$ shows that $V$ is irreducible. By maximality of
+$V_0 \in \mathrm{Irr}(V)$, we obtain $V = V_0$. Finally, $W = k^n = Z(\{0\})$ is defined in degree
+$0$, satisfies $V \cap k^n = V = V_0$, and singles out $V_0$ in $V$.
+
+(2) Assume $V \subseteq k^n$ is defined in degree at most $D$, $\dim V = n$, and
+$V_0 \in \mathrm{Irr}(V)$. Since $k^n$ is an irreducible algebraic set of dimension
+$\dim_{\mathrm{Krull}} k[X] = n$ (Lemma~\ref{lem:nss}(3)) and $V \subseteq k^n$ has $\dim V = n$,
+some $Z \in \mathrm{Irr}(V)$ has $\dim Z = n$. Strict inclusion $Z \subsetneq k^n$ would force
+$\dim Z < \dim k^n = n$ by Lemma~\ref{lem:nss}(3), so $Z = k^n$ and hence $V = k^n$. Since $k^n$ is
+irreducible, $V_0 = k^n$ as well, and $W = k^n = Z(\{0\})$ singles out $V_0$ in degree $0$.
+
+(3) Let $n \ge 1$ and $D \ge 2$. First let $V \subseteq k^n$ be defined in degree at most $D$ with
+$\dim V = 0$, and let $V_0 \in \mathrm{Irr}(V)$ have $\dim V_0 = 0$. Pick $a \in V_0$. The
+singleton $\{a\} = Z(\{X_i - a_i : 0 \le i < n\})$ is an irreducible algebraic subset of $V_0$
+defined in degree $1$ (\leandecl{isIrredAlgebraic_singleton}). If $\{a\} \subsetneq V_0$, then
+$\{a\} \subsetneq V_0$ is a chain of length $1$ in $V_0 \subseteq V$, contradicting $\dim V = 0$.
+Thus $V_0 = \{a\}$, so $V_0$ is defined in degree $1$, satisfies $V \cap V_0 = \{a\}$, and singles
+out $V_0$ in $V$. Moreover, by Lemma~\ref{lem:nss}(2) and the same argument, $V$ is a finite set
+$\{a, b^{(1)}, \dots, b^{(r)}\}$ with $b^{(s)} \neq a$ for all $1 \le s \le r$. For each $s$, the
+subspace $H_s = \{c \in k^n : \sum_{i = 0}^{n - 1} c_i (b^{(s)}_i - a_i) = 0\}$ is a proper
+$k$-linear subspace of $k^n$. Since $k$ is infinite, $k^n$ is not a finite union of proper
+$k$-linear subspaces, so there exists $c \in k^n \setminus \bigcup_{s = 1}^r H_s$. The linear
+polynomial $g = \sum_{i = 0}^{n - 1} c_i (X_i - a_i)$ then has $\deg g \le 1$ and satisfies
+$V \cap Z(g) = \{a\} = V_0$, so $Z(g)$ singles out $V_0$ in $V$.
+
+For the lower bound in (3), fix the two distinct points $a = (0, 0, \dots, 0)$ and
+$b = (1, 0, \dots, 0)$ in $k^n$ ($n \ge 1$), and set
+\[
+V = \{a, b\} = Z\bigl(\{X_0 (X_0 - 1)\} \cup \{X_i : 1 \le i < n\}\bigr), \qquad V_0 = \{a\}.
+\]
+Since $D \ge 2$, $V$ is defined in degree at most $D$, $\dim V = 0$, and $V_0$ and $\{b\}$ are its
+two distinct $0$-dimensional irreducible components. Every algebraic set $W$ defined in degree $0$
+is cut out by constant polynomials and equals either $\emptyset$ (so $V_0 \not\subseteq W$) or
+$k^n$ (so $\{b\}$ is also a $0$-dimensional component of $V \cap W = V$). Thus no $W$ defined in
+degree $0$ singles out $V_0$ in $V$, proving $\Delta_k(n, 0, D) = 1$.
+
+(4) Let $n \ge 2$ and $D \ge 1$. For the upper bound, let $V = Z(F) \subseteq k^n$ with
+$\deg f \le D$ on $F$ and $\dim V = n - 1$, and let $V_0 \in \mathrm{Irr}(V)$ satisfy
+$\dim V_0 = n - 1$. The prime ideal $P = I(V_0) \subseteq k[X]$ satisfies
+$\dim_{\mathrm{Krull}}(k[X] / P) = n - 1$ while $\dim_{\mathrm{Krull}} k[X] = n$, so $P$ has height
+$1$: $P \neq (0)$ (else $V_0 = k^n$ and $\dim V_0 = n$), and no nonzero prime is strictly contained
+in $P$ (else a chain of length $n - 1$ above $P$ would extend by $P$ and $(0)$ to length $n + 1$ in
+$k[X]$). Since $k[X]$ is a unique factorization domain, every height-$1$ prime ideal is principal
+(Eisenbud \cite[Proposition~1.12]{Eis95}; \leandecl{principal_of_hasAlgDim_pred}): $P = (p)$ for an
+irreducible polynomial $p \in k[X]$ of degree $\deg p \ge 1$
+(\leandecl{totalDegree_pos_of_irreducible}). Because $V \neq k^n$, some nonzero $f_0 \in F$
+vanishes on $V \supseteq V_0$; hence $f_0 \in I(V_0) = (p)$, so $f_0 = p h$ for some nonzero
+$h \in k[X]$. If $V_0$ is the unique $(n - 1)$-dimensional irreducible component of $V$, then
+$g = 0$ has $\deg g = 0 \le D - 1$ and $Z(0) = k^n$ singles out $V_0$ in $V$. Otherwise, let
+$V_1 \in \mathrm{Irr}(V) \setminus \{V_0\}$ be a second $(n - 1)$-dimensional component. By the
+same height-$1$ argument, $I(V_1) = (p_1)$ with $p_1 \in k[X]$ irreducible of degree
+$\deg p_1 \ge 1$, and $p_1$ is not associate to $p$ because $(p) = I(V_0) \neq I(V_1) = (p_1)$.
+Since $f_0 \in I(V_1) = (p_1)$, the irreducible $p_1$ divides $p h$ and does not divide $p$, so
+$p_1 \mid h$ in the UFD $k[X]$. Consequently $\deg h \ge \deg p_1 \ge 1$ and
+\[
+\deg p = \deg f_0 - \deg h \le D - 1
+\]
+(\leandecl{totalDegree_mul_of_isDomain}). Taking $g = p$, we have $\deg g \le D - 1$ and
+$V \cap Z(p) = V \cap V_0 = V_0$, so $Z(g)$ singles out $V_0$ in $V$.
+
+For the lower bound in (4), assume $n \ge 2$ and $D \ge 2$. Set $p = X_1 - X_0^{D - 1}$ and
+$q_1 = X_1 - 1$ in $k[X]$, and define
+\[
+V_0 = Z(p), \qquad V_1 = Z(q_1), \qquad V = Z(p q_1) = V_0 \cup V_1.
+\]
+Since $\deg p = D - 1$ and $\deg q_1 = 1$, we have $\deg(p q_1) = D$, so $V$ is defined in degree
+at most $D$. For any integer $e \ge 0$, the substitution map $k[X] \to k[T_0, \dots, T_{n - 2}]$
+sending $X_1 \mapsto T_0^e$, $X_0 \mapsto T_0$, and $X_j \mapsto T_{j - 1}$ ($2 \le j < n$) is a
+surjective $k$-algebra homomorphism with kernel $(X_1 - X_0^e)$, so
+$k[X] / (X_1 - X_0^e) \cong k[T_0, \dots, T_{n - 2}]$ is an integral domain of Krull dimension
+$n - 1$; hence $(X_1 - X_0^e)$ is prime with $I(Z(X_1 - X_0^e)) = (X_1 - X_0^e)$ and
+$\dim Z(X_1 - X_0^e) = n - 1$ (\leandecl{graph_hypersurface_irred_dim}). Applying this to
+$e = D - 1 \ge 1$ and $e = 0$ shows that $V_0$ and $V_1$ are irreducible of dimension $n - 1$.
+Since $(0, 0, 0, \dots, 0) \in V_0 \setminus V_1$ and $(0, 1, 0, \dots, 0) \in V_1 \setminus V_0$,
+neither contains the other, so $\mathrm{Irr}(V) = \{V_0, V_1\}$ and $\dim V = n - 1$. Now let
+$W = Z(F_W)$ be defined in degree at most $B$ and single out $V_0$ in $V$. By
+Lemma~\ref{lem:nss}(4), $V_0 \subseteq Z(F_W)$ and $V_1 \not\subseteq Z(F_W)$, so there exists
+$f \in F_W$ with $f|_{V_1} \neq 0$ (hence $f \neq 0$) and $f|_{V_0} = 0$. Then
+$f \in I(V_0) = (p)$, say $f = p r$ with $r \neq 0$, whence
+$B \ge \deg f = \deg p + \deg r \ge \deg p = D - 1$. Thus $\Delta_k(n, n - 1, D) = D - 1$.
+\end{proof}
+
+\section{Characteristic-free weighted affine B\'ezout inequality}\label{sec:bezout}
+
+Throughout this section we develop the graded commutative algebra underlying
+Theorem~\ref{thm:bezout} in a self-contained, characteristic-free manner. Write
+$S = k[Y_0, Y_1, \dots, Y_n] = \bigoplus_{t \ge 0} S_t$ for the standard graded polynomial ring in
+$n + 1$ variables over a field $k$, with irrelevant ideal $S_+ = (Y_0, Y_1, \dots, Y_n)$
+(\leandecl{irrelIdeal}), and recall the homogenization map $f \mapsto f^{\mathrm{hom}}$ from
+Section~\ref{sec:intro} together with the dehomogenization $k$-algebra homomorphism
+(\leandecl{dehomMap})
+\[
+\mathrm{dehom} : S \to k[X], \qquad Y_0 \mapsto 1, \quad Y_{i + 1} \mapsto X_i \quad (0 \le i < n).
+\]
+For an ideal $J \subseteq k[X]$, set $J^{\mathrm{hom}} = (\{f^{\mathrm{hom}} : f \in J\}) \subseteq
+S$; for a homogeneous ideal $I \subseteq S$, set $I^{\mathrm{deh}} = \mathrm{dehom}(I) \subseteq
+k[X]$ (\leandecl{dehomIdeal}). Recall that $I^{\mathrm{proj}}(Z) = I(Z)^{\mathrm{hom}}$ for
+$Z \subseteq k^n$ (\leandecl{projClosureIdeal_eq_homogIdeal}).
+
+\subsection{Homogenization and projective closure bijection}\label{subsec:homog}
+
+For every $f \in k[X]$, $f^{\mathrm{hom}}$ is homogeneous of degree $\deg f$
+(\leandecl{homogenizePoly_isHomogeneous}) and satisfies $\mathrm{dehom}(f^{\mathrm{hom}}) = f$
+(\leandecl{dehomMap_homogenizePoly}); since $k$ is an integral domain, $(f g)^{\mathrm{hom}} =
+f^{\mathrm{hom}} g^{\mathrm{hom}}$ for all nonzero $f, g \in k[X]$
+(\leandecl{homogenizePoly_mul_of_isDomain}). Conversely, if $F \in S_e$ is homogeneous of degree
+$e$ and $f = \mathrm{dehom}(F)$, then $\deg f \le e$ and $F = Y_0^{e - \deg f} f^{\mathrm{hom}}$
+(\leandecl{X_zero_pow_mul_homogenizePoly_dehomMap}): each monomial
+$Y_0^{\beta_0} Y_1^{\beta_1} \cdots Y_n^{\beta_n}$ of $F$ satisfies
+$\beta_0 = e - \sum_{i = 1}^n \beta_i = (e - \deg f) + (\deg f - \sum_{i = 1}^n \beta_i)$, and
+distinct monomials of fixed total degree $e$ have distinct exponent tuples $(\beta_1, \dots,
+\beta_n)$.
+
+\begin{lemma}[Projective closure correspondence]\label{lem:homog}
+Let $k$ be a field and $n \ge 0$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item For every ideal $J \subseteq k[X]$, the ideal $J^{\mathrm{hom}}$ is homogeneous, its
+  homogeneous elements are precisely those $F \in S_e$ ($e \ge 0$) with $\mathrm{dehom}(F) \in J$,
+  and $(J^{\mathrm{hom}})^{\mathrm{deh}} = J$ (\leandecl{dehomIdeal_homogIdeal}). Moreover,
+  $Y_0 \in J^{\mathrm{hom}}$ if and only if $J = k[X]$.
+\item For every homogeneous ideal $I \subseteq S$ that is $Y_0$-saturated (meaning
+  $Y_0 F \in I \Rightarrow F \in I$), one has $(I^{\mathrm{deh}})^{\mathrm{hom}} = I$
+  (\leandecl{homogIdeal_dehomIdeal}).
+\item The maps $q \mapsto q^{\mathrm{hom}}$ and $P \mapsto P^{\mathrm{deh}}$ are mutually inverse
+  inclusion-preserving bijections between prime ideals $q \subseteq k[X]$ and homogeneous prime
+  ideals $P \subseteq S$ satisfying $Y_0 \notin P$ (\leandecl{projClosureIdeal_isPrime}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The generators $f^{\mathrm{hom}}$ ($f \in J$) are homogeneous, so $J^{\mathrm{hom}}$ is
+homogeneous. Since $\mathrm{dehom}(f^{\mathrm{hom}}) = f \in J$, we have
+$(J^{\mathrm{hom}})^{\mathrm{deh}} \subseteq J$, while $f = \mathrm{dehom}(f^{\mathrm{hom}})$ gives
+the reverse inclusion. If $F \in S_e$ satisfies $f = \mathrm{dehom}(F) \in J$, then
+$F = Y_0^{e - \deg f} f^{\mathrm{hom}} \in J^{\mathrm{hom}}$. Finally, $\mathrm{dehom}(Y_0) = 1$,
+so $Y_0 \in J^{\mathrm{hom}}$ implies $1 \in J$, and conversely $1^{\mathrm{hom}} = 1$.
+
+(2) Since $I$ is homogeneous, it suffices to compare homogeneous elements of each degree $e \ge 0$.
+If $F \in I \cap S_e$, then $\mathrm{dehom}(F) \in I^{\mathrm{deh}}$, so
+$F \in (I^{\mathrm{deh}})^{\mathrm{hom}}$ by (1). Conversely, if
+$F \in (I^{\mathrm{deh}})^{\mathrm{hom}} \cap S_e$, then $\mathrm{dehom}(F) = \mathrm{dehom}(H)$
+for some $H \in I$; decomposing $H = \sum_{j = 0}^M H_j$ with $H_j \in I \cap S_j$, we see that
+$H' = \sum_{j = 0}^M Y_0^{M - j} H_j$ lies in $I \cap S_M$ and satisfies
+$\mathrm{dehom}(H') = \mathrm{dehom}(F)$. Setting $N = \max(e, M)$, the homogeneous polynomials
+$Y_0^{N - e} F$ and $Y_0^{N - M} H'$ have the same degree $N$ and the same dehomogenization, hence
+are equal. Thus $Y_0^{N - e} F \in I$, and $Y_0$-saturation yields $F \in I$.
+
+(3) If $q \subseteq k[X]$ is prime, then $q \neq k[X]$, so $Y_0 \notin q^{\mathrm{hom}}$. For a
+homogeneous ideal, primality reduces to testing homogeneous elements $F \in S_{e_1}$ and
+$G \in S_{e_2}$ with $F G \in q^{\mathrm{hom}}$: then
+$\mathrm{dehom}(F) \mathrm{dehom}(G) = \mathrm{dehom}(F G) \in q$, so $\mathrm{dehom}(F) \in q$ or
+$\mathrm{dehom}(G) \in q$, whence $F \in q^{\mathrm{hom}}$ or $G \in q^{\mathrm{hom}}$ by (1).
+Conversely, if $P \subseteq S$ is a homogeneous prime with $Y_0 \notin P$, then $P$ is
+$Y_0$-saturated, $1 \notin P^{\mathrm{deh}}$ (else $Y_0^M \in P$ by the argument of (2)), and if
+$f g \in P^{\mathrm{deh}}$ with $f, g \neq 0$, then
+$f^{\mathrm{hom}} g^{\mathrm{hom}} = (f g)^{\mathrm{hom}} \in (P^{\mathrm{deh}})^{\mathrm{hom}} =
+P$, so $f^{\mathrm{hom}} \in P$ or $g^{\mathrm{hom}} \in P$, giving $f \in P^{\mathrm{deh}}$ or
+$g \in P^{\mathrm{deh}}$. Mutual inverseness and order preservation follow from (1) and (2).
+\end{proof}
+
+\subsection{Graded linear Noether normalization and exact cone dimension}\label{subsec:noether}
+
+To handle arbitrary algebraically closed (indeed, arbitrary infinite) fields without changing
+degrees, we use graded Noether normalization by homogeneous linear forms together with the
+going-down theorem for integrally closed domains (Eisenbud \cite[Theorems~13.3 and~13.10]{Eis95}).
+
+\begin{lemma}[Graded linear Noether normalization]\label{lem:noether}
+Let $k$ be an infinite field, let $m \ge 0$, and let $I \subseteq R = k[Y_0, \dots, Y_{m - 1}]$ be
+a proper homogeneous ideal. As formalized in \leandecl{graded_linear_noether_normalization}, there
+exist an integer $0 \le r \le m$ and homogeneous linear forms $L_0, \dots, L_{r - 1} \in R_1$ such
+that the induced graded $k$-algebra homomorphism
+\[
+\varphi : k[T_0, \dots, T_{r - 1}] \to R / I, \qquad T_i \mapsto L_i + I,
+\]
+is injective and integral. Consequently $\dim_{\mathrm{Krull}}(R / I) = r$.
+\end{lemma}
+
+\begin{proof}
+We induct on $m$. When $m = 0$, $I = (0)$ and $R / I = k$, so $r = 0$ works. Suppose the statement
+holds for $m$, and let $I \subsetneq R = k[Y_0, \dots, Y_m]$ be a proper homogeneous ideal. If
+$I = (0)$, take $r = m + 1$ and $L_i = Y_i$. Otherwise, take a nonzero homogeneous component
+$F \in I \cap R_e$ of a nonzero element of $I$; since $1 \notin I$, we have $e \ge 1$. For any
+tuple $c = (c_0, \dots, c_{m - 1}) \in k^m$, consider the graded $k$-algebra automorphism
+$\sigma_c : R \to R$ defined by $\sigma_c(Y_i) = Y_i + c_i Y_m$ ($0 \le i < m$) and
+$\sigma_c(Y_m) = Y_m$, with inverse $\sigma_{-c}$. Viewing $\sigma_c(F)$ as a polynomial in $Y_m$
+over $R' = k[Y_0, \dots, Y_{m - 1}]$, each monomial $Y^\alpha$ of total degree $e$ contributes
+$\prod_{i = 0}^{m - 1} c_i^{\alpha_i} \cdot 1^{\alpha_m}$ to $[Y_m^e]\,\sigma_c(F)$, so
+$[Y_m^e]\,\sigma_c(F) = F(c_0, \dots, c_{m - 1}, 1) \in k$. Since $F \in R_e$ is nonzero and
+homogeneous of degree $e$, the dehomogenized polynomial $f(X_0, \dots, X_{m - 1}) = F(X_0, \dots,
+X_{m - 1}, 1)$ is nonzero, and because $k$ is infinite there exists $c \in k^m$ with
+$\lambda = f(c) \neq 0$.
+
+Then $\lambda^{-1} \sigma_c(F) \in \sigma_c(I)$ is monic of degree $e$ in $Y_m$ over $R'$. Set
+$I_1 = \sigma_c(I)$ and $I' = I_1 \cap R'$. Then $I'$ is a proper homogeneous ideal of $R'$, the
+induced map $R' / I' \hookrightarrow R / I_1$ is injective, and $Y_m + I_1$ satisfies a monic
+polynomial over $R' / I'$, so $R / I_1$ is integral over $R' / I'$. By the induction hypothesis,
+there exist $0 \le r \le m$ and linear forms $L'_0, \dots, L'_{r - 1} \in R'_1$ giving an injective
+integral homomorphism $k[T_0, \dots, T_{r - 1}] \to R' / I'$. Setting
+$L_j = \sigma_{-c}(L'_j) \in R_1$ and composing with the graded isomorphism
+$\bar{\sigma}_{-c} : R / I_1 \xrightarrow{\sim} R / I$ gives an injective integral homomorphism
+$k[T_0, \dots, T_{r - 1}] \to R / I$. Since an injective integral extension preserves Krull
+dimension, $\dim_{\mathrm{Krull}}(R / I) = \dim_{\mathrm{Krull}} k[T_0, \dots, T_{r - 1}] = r$.
+\end{proof}
+
+\begin{lemma}[Hypersurface unmixedness and exact cone dimension]\label{lem:cone-dim}
+Let $k$ be an infinite field.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item Let $P \subseteq R = k[Y_0, \dots, Y_{m - 1}]$ be a homogeneous prime ideal with
+  $\dim_{\mathrm{Krull}}(R / P) = r \ge 1$, and let $G \in R_e$ ($e \ge 1$) be a homogeneous
+  element with $G \notin P$ and $P + (G) \neq R$. Then every minimal prime ideal
+  $Q \in \mathrm{Min}(P + (G))$ is homogeneous and satisfies $\dim_{\mathrm{Krull}}(R / Q) = r - 1$
+  (\leandecl{minimalPrimes_homogeneous_hypersurface_unmixed}).
+\item Let $P \subseteq S = k[Y_0, \dots, Y_n]$ be a homogeneous prime ideal with $Y_0 \notin P$ and
+  affine quotient dimension $\dim_{\mathrm{Krull}}(k[X] / P^{\mathrm{deh}}) = d$. Then
+  $\dim_{\mathrm{Krull}}(S / P) = d + 1$ (see \leandecl{ringKrullDim_quotient_homogPrime_eq_succ}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Because $P + (G)$ is homogeneous, every $Q \in \mathrm{Min}(P + (G))$ is homogeneous (its
+homogeneous core is a prime ideal containing $P + (G)$ and contained in $Q$, hence equals $Q$).
+Apply Lemma~\ref{lem:noether} to obtain an injective integral graded homomorphism
+$\varphi : A = k[T_0, \dots, T_{r - 1}] \hookrightarrow B = R / P$. Since $B$ is an integral domain
+and $A$ is a UFD, hence integrally closed in its fraction field (\leandecl{ufd_isIntegrallyClosed}),
+the extension $A \hookrightarrow B$ satisfies going-down (Eisenbud \cite[Theorem~13.10]{Eis95}).
+
+Let $\bar{Q} = Q / P \subseteq B$ and $\bar{g} = G + P \in B \setminus \{0\}$. Then $\bar{Q}$ is a
+minimal prime over the nonzero principal ideal $(\bar{g})$ in the Noetherian domain $B$, so
+$\mathrm{ht}_B(\bar{Q}) = 1$ by Krull's principal ideal theorem (Eisenbud
+\cite[Theorem~10.1]{Eis95}). Put $p = \varphi^{-1}(\bar{Q}) \subseteq A$. First, $p \neq (0)$:
+cancelling factors of $\bar{g}$ from a monic integral relation for $\bar{g}$ over $A$ in the domain
+$B$ produces a nonzero constant term $a_0 \in A$ with $\varphi(a_0) \in (\bar{g}) \subseteq
+\bar{Q}$, so $a_0 \in p$. Second, no prime $p_1$ of $A$ satisfies $(0) \subsetneq p_1 \subsetneq
+p$, since going-down from $\bar{Q}$ would produce a prime $(0) \subsetneq \bar{Q}_1 \subsetneq
+\bar{Q}$ in $B$ contracting to $p_1$, contradicting $\mathrm{ht}_B(\bar{Q}) = 1$. Thus
+$\mathrm{ht}_A(p) = 1$.
+
+Because $A = k[T_0, \dots, T_{r - 1}]$ is a UFD and $\mathrm{ht}_A(p) = 1$, we have $p = (\pi)$ for
+an irreducible polynomial $\pi \in A$; as $\bar{Q}$ is homogeneous and $\varphi$ preserves grading,
+$\pi$ is homogeneous of some degree $s \ge 1$. The induced graded map
+$A / (\pi) \hookrightarrow B / \bar{Q} = R / Q$ is injective and integral, so
+$\dim_{\mathrm{Krull}}(R / Q) = \dim_{\mathrm{Krull}}(A / (\pi))$. When $r = 1$, $A / (\pi)$ is a
+field of Krull dimension $0 = r - 1$; when $r \ge 2$, shearing $\pi$ as in Lemma~\ref{lem:noether}
+to be monic of degree $s \ge 1$ in $T_{r - 1}$ gives $(\pi) \cap k[T_0, \dots, T_{r - 2}] = (0)$
+and hence an injective integral map $k[T_0, \dots, T_{r - 2}] \hookrightarrow A / (\pi)$, yielding
+$\dim_{\mathrm{Krull}}(R / Q) = \dim_{\mathrm{Krull}}(A / (\pi)) = r - 1$.
+
+(2) Let $P \subseteq S = k[Y_0, \dots, Y_n]$ be a homogeneous prime ideal with $Y_0 \notin P$ and
+quotient dimension $\dim_{\mathrm{Krull}}(k[X] / P^{\mathrm{deh}}) = d$, and write
+$r = \dim_{\mathrm{Krull}}(S / P) \in \{0, \dots, n + 1\}$. Given a strictly increasing prime chain
+$q_0 \subsetneq \dots \subsetneq q_d$ in $k[X]$ above $P^{\mathrm{deh}}$, Lemma~\ref{lem:homog}(3)
+yields the chain $P \subseteq q_0^{\mathrm{hom}} \subsetneq \dots \subsetneq q_d^{\mathrm{hom}}$ in
+$S$ with $Y_0 \notin q_d^{\mathrm{hom}}$; appending the homogeneous maximal ideal $S_+$ (which
+contains every proper homogeneous ideal as well as $Y_0$) gives a chain of length $d + 1$ above
+$P$, so $r \ge d + 1$.
+
+For the reverse inequality $r \le d + 1$, let
+$\varphi : A = k[T_0, \dots, T_{r - 1}] \hookrightarrow B = S / P$ be the injective integral map
+from Lemma~\ref{lem:noether}, and let $y_0 = Y_0 + P \in B \setminus \{0\}$. A monic relation for
+$y_0$ over $A$ yields a nonzero $g_0 \in A$ with $\varphi(g_0) \in y_0 B$. Choose
+$c = (c_0, \dots, c_{r - 1}) \in k^r$ with $g_0(c) \neq 0$ (using infinitude of $k$), and form the
+strictly increasing chain of $r + 1$ prime ideals
+\[
+\mathfrak{p}_s = (T_0 - c_0, \dots, T_{s - 1} - c_{s - 1}) \subseteq A \qquad (0 \le s \le r),
+\]
+with $\mathfrak{p}_0 = (0)$ and $g_0 \notin \mathfrak{p}_r$. By going-up (Eisenbud
+\cite[Proposition~4.15]{Eis95}), this lifts to a strictly increasing chain of primes
+$\mathfrak{q}_0 \subsetneq \mathfrak{q}_1 \subsetneq \dots \subsetneq \mathfrak{q}_r$ of $B$ with
+$\varphi^{-1}(\mathfrak{q}_s) = \mathfrak{p}_s$. Every $\mathfrak{q}_s$ avoids $y_0$, for
+$y_0 \in \mathfrak{q}_s$ would imply $\varphi(g_0) \in y_0 B \subseteq \mathfrak{q}_r$ and hence
+$g_0 \in \mathfrak{p}_r$. Moreover, the $k$-algebra isomorphism $\psi : S[Y_0^{-1}]
+\xrightarrow{\sim} k[X][U, U^{-1}]$ sending $Y_0 \mapsto U$ and $Y_{i + 1} \mapsto X_i U$ ($0 \le i
+< n$) carries $P S[Y_0^{-1}]$ onto $P^{\mathrm{deh}} k[X][U, U^{-1}]$ by
+Lemma~\ref{lem:homog}(1)--(3), so $B[y_0^{-1}] \cong (k[X] / P^{\mathrm{deh}})[U, U^{-1}]$. The
+localized chain $\mathfrak{q}_0 B[y_0^{-1}] \subsetneq \dots \subsetneq \mathfrak{q}_r B[y_0^{-1}]$
+therefore gives
+\begin{align*}
+r &\le \dim_{\mathrm{Krull}} B[y_0^{-1}]
+   = \dim_{\mathrm{Krull}}\bigl((k[X] / P^{\mathrm{deh}})[U, U^{-1}]\bigr) \\
+  &\le \dim_{\mathrm{Krull}}\bigl((k[X] / P^{\mathrm{deh}})[U]\bigr) = d + 1,
+\end{align*}
+since $k[X] / P^{\mathrm{deh}}$ is Noetherian of Krull dimension $d$ (Eisenbud
+\cite[Theorem~10.10]{Eis95}). Thus $r = d + 1$.
+\end{proof}
+
+\subsection{Hilbert--Serre theorem, graded prime filtration, and hypersurface B\'ezout
+step}\label{subsec:hilbert}
+
+For any homogeneous ideal $I \subseteq R = k[Y_0, \dots, Y_{m - 1}]$, define its graded Hilbert
+function $H(R / I, t) = \dim_k(R_t / (R_t \cap I))$ ($t \in \mathbb{N}$). For each integer
+$r \ge 0$, the binomial polynomial
+\[
+\binom{T}{r} = \frac{1}{\Gamma(r + 1)} \prod_{j = 0}^{r - 1} (T - j) \in \mathbb{Q}[T]
+\]
+has degree $r$, leading coefficient $1 / \Gamma(r + 1)$, value $\binom{t}{r} \in \mathbb{Z}$ at
+every $t \in \mathbb{N}$, and forward difference $\binom{T + 1}{r + 1} - \binom{T}{r + 1} =
+\binom{T}{r}$. By induction on $\deg q$, we obtain three standard properties:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item every $q \in \mathbb{Q}[T]$ admits a discrete antidifference $P \in \mathbb{Q}[T]$ with
+  $P(T + 1) - P(T) = q(T)$, and every $q$ with $\deg q \le d$ and $q(t) \in \mathbb{Z}$ for all
+  $t \ge t_0$ satisfies $\Gamma(d + 1) [T^d] q \in \mathbb{Z}$;
+\item if $q(t) \ge 0$ for all sufficiently large $t \in \mathbb{N}$ and $[T^j] q = 0$ for all
+  $j > d$, then $\Gamma(d + 1) [T^d] q \in \mathbb{N}$, vanishing if and only if $[T^d] q = 0$;
+\item for every $e \in \mathbb{N}$ and every $p \in \mathbb{Q}[T]$ with $[T^j] p = 0$ for all
+  $j > d$, the difference $p(T) - p(T - e)$ vanishes in degrees $\ge d$ and satisfies
+  $\Gamma(d) [T^{d - 1}]\bigl(p(T) - p(T - e)\bigr) = e \cdot \Gamma(d + 1) [T^d] p$ when $d \ge 1$.
+\end{itemize}
+Moreover, for any homogeneous element $a \in R_e$ ($e \ge 0$) and any homogeneous ideal
+$I \subseteq R$, the colon ideal $(I : a) = \{x \in R : a x \in I\}$ is homogeneous, and
+multiplication by $a$ induces an exact sequence in every degree $t \ge e$, yielding
+\begin{equation}\label{eq:hilbert-add}
+H(R / I, t) = H\bigl(R / (I + (a)), t\bigr) + H\bigl(R / (I : a), t - e\bigr)
+  \qquad (t \ge e).
+\end{equation}
+
+\begin{lemma}[Hilbert--Serre and projective degree of homogeneous primes]\label{lem:hilbert-serre}
+Let $k$ be an infinite field and $m \ge 0$, and put $R = k[Y_0, \dots, Y_{m - 1}]$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item For every homogeneous ideal $I \subseteq R$, there exist a unique polynomial
+  $p_I \in \mathbb{Q}[T]$ and a threshold $t_0 \in \mathbb{N}$ such that $H(R / I, t) = p_I(t)$ for
+  all $t \ge t_0$ (\leandecl{exists_hilbert_poly}).
+\item If $I \subseteq R$ is homogeneous and $\dim_{\mathrm{Krull}}(R / I) \le r$
+  ($r \in \mathbb{N}$), then $[T^j] p_I = 0$ for all $j > r - 1$ when $r \ge 1$, and $p_I = 0$ when
+  $r = 0$.
+\item If $P \subseteq R$ is a homogeneous prime ideal with $\dim_{\mathrm{Krull}}(R / P) = d + 1$
+  ($d \ge 0$), then $[T^j] p_P = 0$ for all $j > d$ and
+  $\mathrm{ldeg}_d(P) = \Gamma(d + 1) [T^d] p_P$ is a positive integer satisfying
+  $\mathrm{ldeg}_d(P) \ge 1$ (\leandecl{hilbert_poly_homogeneous_prime}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Uniqueness is immediate since a polynomial in $\mathbb{Q}[T]$ is determined by its values on
+$\{t_0, t_0 + 1, \dots\}$. For existence we induct on $m$, and for fixed $m$ by Noetherian
+induction on the homogeneous ideal $I \subseteq R$. When $m = 0$, $H(R / I, t) = 0$ for all
+$t \ge 1$, so $p_I = 0$ and $t_0 = 1$. For $R = k[Y_0, \dots, Y_m]$, apply \eqref{eq:hilbert-add}
+with $a = Y_0 \in R_1$: for all $s \ge 0$,
+\[
+H(R / I, s + 1) - H\bigl(R / (I : Y_0), s\bigr) = H\bigl(R / (I + (Y_0)), s + 1\bigr).
+\]
+Passing modulo $(Y_0)$ identifies $R / (I + (Y_0))$ as a graded $k$-algebra with
+$k[Y_1, \dots, Y_m] / I'$, so by the outer induction hypothesis $H(R / (I + (Y_0)), t) = p_1(t)$
+for all $t \ge t_1$. If $(I : Y_0) = I$, choosing $P \in \mathbb{Q}[T]$ with
+$P(T + 1) - P(T) = p_1(T + 1)$ and setting $c = H(R / I, t_1) - P(t_1)$ gives
+$H(R / I, t) = P(t) + c$ for all $t \ge t_1$. If $I \subsetneq (I : Y_0)$, the inner Noetherian
+induction hypothesis gives $H(R / (I : Y_0), s) = p_2(s)$ for all $s \ge t_2$, and then
+$H(R / I, t) = p_1(t) + p_2(t - 1)$ for all $t \ge \max(t_1, t_2) + 1$.
+
+(2) By Noetherian induction on homogeneous ideals, every proper homogeneous ideal $I \subseteq R$
+admits a finite \emph{graded prime filtration} (see Hartshorne \cite[Proposition~I.7.4]{Har77} and
+\leandecl{graded_prime_filtration}): a chain of homogeneous ideals
+$I = J_0 \subseteq \dots \subseteq J_N = R$, homogeneous primes $Q_1, \dots, Q_N \supseteq I$, and
+shifts $e_1, \dots, e_N \in \mathbb{N}$ satisfying $(J_{i - 1} : a_i) = Q_i$ and
+$J_i = J_{i - 1} + (a_i)$ for some $a_i \in R_{e_i}$ ($1 \le i \le N$). Indeed, the nonempty family of homogeneous colon ideals
+$\{(I : a) : a \in R_e \setminus I,\, e \ge 0\}$ has a maximal element $Q = (I : a_1)$ since $R$ is
+Noetherian; $Q$ is prime because homogeneous $u, v \notin Q$ with $u v \in Q$ would give
+$a_1 u \notin I$ and $v \in (I : a_1 u) \setminus Q$, contradicting maximality, and
+$I \subsetneq I + (a_1)$ advances the induction. Along such a filtration, \eqref{eq:hilbert-add}
+gives
+\[
+H(R / I, t) = \sum_{i = 1}^N H(R / Q_i, t - e_i) \quad (t \ge \max_i e_i), \qquad
+p_I(T) = \sum_{i = 1}^N p_{Q_i}(T - e_i),
+\]
+with $\dim_{\mathrm{Krull}}(R / Q_i) \le \dim_{\mathrm{Krull}}(R / I)$ for every $i$. If a
+homogeneous prime $P$ has $\dim_{\mathrm{Krull}}(R / P) = 0$, then $P = R_+$ and $p_P = 0$, giving
+$p_I = 0$ when $r = 0$. For $r \ge 1$, induction on $r$ reduces via the filtration to a homogeneous
+prime $P$ with $\dim_{\mathrm{Krull}}(R / P) = r$. Pick $a \in R_1 \setminus P$; then $(P : a) = P$,
+so $p_P(T) - p_P(T - 1) = p_{P + (a)}(T)$, while $\dim_{\mathrm{Krull}}(R / (P + (a))) \le r - 1$.
+By the induction hypothesis, $p_{P + (a)}$ vanishes in degrees $> r - 2$ (and is $0$ if $r = 1$),
+whence $[T^j] p_P = 0$ for all $j > r - 1$.
+
+(3) For a homogeneous prime $P$ with $\dim_{\mathrm{Krull}}(R / P) = d + 1$, part~(2) gives
+$[T^j] p_P = 0$ for all $j > d$, and non-negativity of $H(R / P, t)$ yields
+$\mathrm{ldeg}_d(P) = \Gamma(d + 1) [T^d] p_P \in \mathbb{N}$. Moreover, the injective graded map
+$\varphi : k[T_0, \dots, T_d] \hookrightarrow R / P$ of Lemma~\ref{lem:noether} embeds the
+degree-$t$ homogeneous subspace of $k[T_0, \dots, T_d]$, of dimension $\binom{t + d}{d}$, into
+$R_t / (R_t \cap P)$ for every $t \ge 0$. Thus $p_P(t) \ge \binom{t + d}{d}$ for all $t \ge t_0$;
+comparing leading coefficients of degree $d$ gives $\mathrm{ldeg}_d(P) \ge 1$.
+\end{proof}
+
+\begin{lemma}[Graded hypersurface B\'ezout inequality]\label{lem:graded-bezout}
+Let $k$ be an infinite field, let $P \subseteq R = k[Y_0, \dots, Y_{m - 1}]$ be a homogeneous prime
+ideal with $\dim_{\mathrm{Krull}}(R / P) = d + 1$ where $d \ge 1$, and let $G \in R_e$ ($e \ge 1$)
+be a homogeneous element with $G \notin P$. Then $\mathrm{Min}(P + (G))$ is finite, every
+$Q \in \mathrm{Min}(P + (G))$ is a homogeneous prime with $\dim_{\mathrm{Krull}}(R / Q) = d$, and
+\[
+\sum_{Q \in \mathrm{Min}(P + (G))} \mathrm{ldeg}_{d - 1}(Q) \le e \cdot \mathrm{ldeg}_d(P).
+\]
+\end{lemma}
+
+\begin{proof}
+Set $I = P + (G)$. If $I = R$, then $\mathrm{Min}(I) = \emptyset$ and the bound is trivial. Assume
+$I \neq R$. Since $P$ is prime and $G \notin P$, we have $(P : G) = P$, so
+$p_I(T) = p_P(T) - p_P(T - e)$ vanishes in degrees $> d - 1$ and satisfies
+\[
+\Gamma(d) [T^{d - 1}] p_I = e \cdot \Gamma(d + 1) [T^d] p_P = e \cdot \mathrm{ldeg}_d(P).
+\]
+By Lemma~\ref{lem:cone-dim}(1), every $Q \in \mathrm{Min}(I)$ is a homogeneous prime with
+$\dim_{\mathrm{Krull}}(R / Q) = d$, and $\mathrm{Min}(I)$ is finite since $R$ is Noetherian. Choose
+a graded prime filtration $I = J_0 \subseteq J_1 \subseteq \dots \subseteq J_N = R$ with homogeneous
+primes $Q_1, \dots, Q_N \supseteq I$ and shifts $e_1, \dots, e_N \ge 0$, so
+$p_I(T) = \sum_{i = 1}^N p_{Q_i}(T - e_i)$. Each $Q_i$ satisfies
+$\dim_{\mathrm{Krull}}(R / Q_i) \le d$, so $\Gamma(d) [T^{d - 1}] p_{Q_i}(T - e_i) =
+\Gamma(d) [T^{d - 1}] p_{Q_i} \ge 0$. Furthermore, every $Q \in \mathrm{Min}(I)$ occurs at least
+once among $Q_1, \dots, Q_N$: if $Q \neq Q_i$ for all $i$, minimality of $Q$ over $I$ yields
+$u_i \in Q_i \setminus Q$ for each $i$, and since $J_0 = I \subseteq Q$ and
+$u_i J_i = u_i (J_{i - 1} + (a_i)) \subseteq J_{i - 1}$, primality of $Q$ yields $J_i \subseteq Q$
+inductively for all $i$, contradicting $1 \in J_N = R$. Therefore
+\[
+\sum_{Q \in \mathrm{Min}(I)} \mathrm{ldeg}_{d - 1}(Q)
+  \le \sum_{i = 1}^N \Gamma(d) [T^{d - 1}] p_{Q_i}
+  = \Gamma(d) [T^{d - 1}] p_I
+  = e \cdot \mathrm{ldeg}_d(P). \qedhere
+\]
+\end{proof}
+
+\subsection{Affine hypersurface slicing and proof of
+Theorem~\texorpdfstring{\ref{thm:bezout}}{1.3}}\label{subsec:slicing}
+
+\begin{corollary}[Affine hypersurface B\'ezout step;
+\leandecl{affine_hypersurface_bezout_step}]\label{cor:affine-step}
+Let $k$ be an algebraically closed field, let $Z \subseteq k^n$ be an irreducible affine algebraic
+set with $\dim Z = d \ge 1$ and $\deg Z = \delta$, and let $f \in k[X]$ be a polynomial with
+$\deg f = e \ge 1$ that does not vanish identically on $Z$. Then every
+$W \in \mathrm{Irr}(Z \cap Z(f))$ has $\dim W = d - 1$ and a unique projective degree
+$\deg W \ge 1$, and
+\[
+\sum_{W \in \mathrm{Irr}(Z \cap Z(f))} \deg W \le e \cdot \delta.
+\]
+\end{corollary}
+
+\begin{proof}
+Set $P = I^{\mathrm{proj}}(Z) = I(Z)^{\mathrm{hom}} \subseteq S$ and $G = f^{\mathrm{hom}} \in S_e$.
+By Lemmas~\ref{lem:nss}, \ref{lem:homog}(3), and \ref{lem:cone-dim}(2), $P$ is a homogeneous prime
+with $Y_0 \notin P$ and $\dim_{\mathrm{Krull}}(S / P) = d + 1$, and
+Lemma~\ref{lem:hilbert-serre}(3) gives $\mathrm{ldeg}_d(P) = \delta$. Since $f \notin I(Z)$ and
+$\mathrm{dehom}(G) = f$, Lemma~\ref{lem:homog}(1) gives $G \notin P$. Each
+$W \in \mathrm{Irr}(Z \cap Z(f))$ corresponds via Lemma~\ref{lem:nss} to a minimal prime
+$q = I(W) \in \mathrm{Min}(I(Z) + (f))$ in $k[X]$, and $Q = q^{\mathrm{hom}}$ is a homogeneous prime
+with $Y_0 \notin Q$ containing $P + (G)$. If $Q' \subseteq S$ is any prime with
+$P + (G) \subseteq Q' \subseteq Q$, passing to the homogeneous prime core $Q'_h \subseteq Q'$ (which
+still contains $P + (G)$ and avoids $Y_0$) and applying Lemma~\ref{lem:homog}(3) gives
+$I(Z) + (f) \subseteq (Q'_h)^{\mathrm{deh}} \subseteq q$, so $(Q'_h)^{\mathrm{deh}} = q$ by
+minimality and hence $Q' = Q'_h = Q$. Thus $Q \in \mathrm{Min}(P + (G))$. By
+Lemma~\ref{lem:graded-bezout}, $\dim_{\mathrm{Krull}}(S / Q) = d$, so Lemma~\ref{lem:cone-dim}(2)
+gives $\dim W = d - 1$ and $\deg W = \mathrm{ldeg}_{d - 1}(Q) \ge 1$. Because
+$W \mapsto I(W)^{\mathrm{hom}}$ is injective (as $(I(W)^{\mathrm{hom}})^{\mathrm{deh}} = I(W)$ and
+$Z(I(W)) = W$), Lemma~\ref{lem:graded-bezout} yields the inequality (with the non-negative
+contributions of minimal primes containing $Y_0$ dropped).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bezout}]
+Let $V = Z(F) \subseteq k^n$ with $\deg f \le D$ for all $f \in F$ and $D \ge 1$. Finiteness of
+$\mathrm{Irr}(V)$, the equality $V = \bigcup_{Z \in \mathrm{Irr}(V)} Z$, and existence and
+uniqueness of $\dim Z \in \{0, \dots, n\}$ and $\deg Z \ge 1$ for every irreducible algebraic set
+$Z \subseteq k^n$ follow from Lemmas~\ref{lem:nss}, \ref{lem:homog}(3), \ref{lem:cone-dim}(2), and
+\ref{lem:hilbert-serre}(1), (3) (\leandecl{hasProjectiveDegree_unique},
+\leandecl{exists_hasProjectiveDegree}). In particular, $I^{\mathrm{proj}}(k^n) = (0)$ has
+$H_{k^n}(t) = \binom{t + n}{n}$, so $\dim k^n = n$ and $\deg k^n = 1$
+(\leandecl{hasProjectiveDegree_univ}).
+
+To prove \eqref{eq:weighted-bezout} (compare Heintz \cite[Theorem~1]{Hei83} and Fulton
+\cite[Example~8.4.6]{Ful98}), consider finite lists $\mathcal{L} = [Z_1, \dots, Z_s]$ of
+irreducible algebraic subsets of $k^n$ satisfying
+\[
+V \subseteq \bigcup_{i = 1}^s Z_i \qquad \text{and} \qquad
+\sum_{i = 1}^s (\deg Z_i) \, D^{\dim Z_i} \le D^n.
+\]
+The initial list $\mathcal{L}_0 = [k^n]$ obeys both conditions since $(\deg k^n) D^{\dim k^n} =
+D^n$. Assign to $\mathcal{L}$ the termination weight
+\[
+\mu(\mathcal{L}) = \sum_{i = 1}^s (\deg Z_i) \, (D + 1)^{\dim Z_i} \in \mathbb{N}.
+\]
+Whenever some entry $Z_i$ satisfies $Z_i \not\subseteq V$, choose $x \in Z_i$ and $f \in F$ with
+$f(x) \neq 0$ (so $f|_{Z_i} \neq 0$ and $0 \le \deg f \le D$), and put $d_i = \dim Z_i$ and
+$\delta_i = \deg Z_i$:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item If $\deg f = 0$ or $d_i = 0$, then $Z_i \cap Z(f) = \emptyset$ (either $f$ is a nonzero
+  constant, or $Z_i = \{x\}$ with $f(x) \neq 0$); deleting $Z_i$ preserves the covering of
+  $V \subseteq Z(f)$, does not increase the weighted B\'ezout sum, and decreases $\mu(\mathcal{L})$
+  by $\delta_i (D + 1)^{d_i} \ge 1$.
+\item If $d_i \ge 1$ and $1 \le e = \deg f \le D$, replace $Z_i$ by the elements of
+  $\mathcal{W} = \mathrm{Irr}(Z_i \cap Z(f))$. This preserves the covering of $V$ since
+  $Z_i \cap V \subseteq Z_i \cap Z(f) = \bigcup_{W \in \mathcal{W}} W$. By
+  Corollary~\ref{cor:affine-step}, every $W \in \mathcal{W}$ has $\dim W = d_i - 1$ and
+  $\sum_{W \in \mathcal{W}} \deg W \le e \delta_i \le D \delta_i$, so
+  \[
+  \sum_{W \in \mathcal{W}} (\deg W) \, D^{d_i - 1}
+    \le (D \delta_i) \, D^{d_i - 1} = \delta_i D^{d_i},
+  \]
+  preserving the bound $\le D^n$, whereas
+  \[
+  \sum_{W \in \mathcal{W}} (\deg W) \, (D + 1)^{d_i - 1}
+    \le D \delta_i (D + 1)^{d_i - 1}
+    < (D + 1) \delta_i (D + 1)^{d_i - 1} = \delta_i (D + 1)^{d_i},
+  \]
+  strictly decreasing $\mu(\mathcal{L})$.
+\end{itemize}
+By well-founded induction on $\mu(\mathcal{L})$, we reach a finite list
+$\mathcal{L}^* = [Z_1, \dots, Z_s]$ with $Z_i \subseteq V$ for every $i$,
+$V = \bigcup_{i = 1}^s Z_i$, and $\sum_{i = 1}^s (\deg Z_i) D^{\dim Z_i} \le D^n$. Each
+$Z \in \mathrm{Irr}(V)$ is irreducible and covered by $Z_1, \dots, Z_s$, hence satisfies
+$Z \subseteq Z_{\iota(Z)}$ for some $\iota(Z) \in \{1, \dots, s\}$, and maximality in $V$ gives
+$Z = Z_{\iota(Z)}$. Distinct components therefore have distinct indices $\iota(Z)$, yielding
+\[
+\sum_{Z \in \mathrm{Irr}(V)} (\deg Z) \, D^{\dim Z}
+  \le \sum_{i = 1}^s (\deg Z_i) \, D^{\dim Z_i} \le D^n.
+\]
+
+Finally, suppose $V_0 \in \mathrm{Irr}(V)$ has $\dim V_0 = d$ and $V \neq V_0$. Since
+$V = \bigcup_{Z \in \mathrm{Irr}(V)} Z \neq V_0$, there is a second component
+$Z_1 \in \mathrm{Irr}(V) \setminus \{V_0\}$, contributing $(\deg Z_1) D^{\dim Z_1} \ge 1$:
+\[
+(\deg V_0) \, D^d + 1 \le (\deg V_0) \, D^d + (\deg Z_1) \, D^{\dim Z_1} \le D^n.
+\]
+Hence $D^d + 1 \le D^n$, which forces $d < n$ and $D \ge 2$. Since $D^n = D^{n - d} D^d$ and
+$D^d \ge 1$, having $\deg V_0 \ge D^{n - d}$ would yield $(\deg V_0) D^d + 1 \ge D^n + 1 > D^n$, so
+$\deg V_0 \le D^{n - d} - 1$.
+\end{proof}
+
+\section{Characteristic-free cone projection and sharp upper bound}\label{sec:cone}
+
+We now prove Theorem~\ref{thm:cone} over an arbitrary algebraically closed field $k$ (of zero or
+positive characteristic, with no separability hypothesis), and combine it with
+Theorem~\ref{thm:bezout} to deduce Theorem~\ref{thm:upper}.
+
+\subsection{Homogeneous elimination and degree bound via Hilbert functions}\label{subsec:elim}
+
+Fix an algebraically closed field $k$ and an irreducible affine algebraic set $V_0 \subseteq k^n$
+with $\dim V_0 = d$ and $\deg V_0 = \delta \ge 1$. For any $q \in k^n$, the affine translation
+$V_1 = V_0 - q = \{x \in k^n : x + q \in V_0\}$ extends on $S = k[Y_0, Y_1, \dots, Y_n]$ to the
+graded $k$-algebra automorphism $\tau_q$ fixing $Y_0$ and sending
+$Y_{i + 1} \mapsto Y_{i + 1} + q_i Y_0$ ($0 \le i < n$). Since
+$(f(X + q))^{\mathrm{hom}} = \tau_q(f^{\mathrm{hom}})$, we have
+$I^{\mathrm{proj}}(V_1) = \tau_q(I^{\mathrm{proj}}(V_0))$, so $V_1$ is irreducible with
+$\dim V_1 = d$ and $\deg V_1 = \delta$ (\leandecl{translate_preserves_irred_dim_deg}), and
+$q \notin V_0$ is equivalent to $0 \notin V_1$. Theorem~\ref{thm:cone}(1) therefore reduces to the
+case $0 \notin V_1$, which we establish by pure graded ring theory without any appeal to separable
+field extensions.
+
+\begin{lemma}[Separation of the origin in degree at most $\delta$;
+\leandecl{cone_projection_at_origin}]\label{lem:sep-origin}
+Let $k$ be an algebraically closed field, and let $V_1 \subseteq k^n$ be an irreducible affine
+algebraic set with $\dim V_1 = d$, $\deg V_1 = \delta$, and $0 \notin V_1$. Then there exists
+$g_1 \in k[X]$ with $\deg g_1 \le \delta$, $V_1 \subseteq Z(g_1)$, and $g_1(0) \neq 0$.
+\end{lemma}
+
+\begin{proof}
+Set $P = I^{\mathrm{proj}}(V_1) = I(V_1)^{\mathrm{hom}} \subseteq S = k[Y_0, Y_1, \dots, Y_n]$, and
+write $\mathfrak{m}_o = (Y_1, \dots, Y_n) \subseteq S$ for the homogeneous prime of the origin
+$o = [1 : 0 : \dots : 0] \in \mathbb{P}^n_k$, with evaluation homomorphism $\mathrm{ev}_o : S \to k$
+sending $Y_0 \mapsto 1$ and $Y_1, \dots, Y_n \mapsto 0$.
+
+\emph{Step 1: Linear Noether normalization inside $\mathfrak{m}_o = (Y_1, \dots, Y_n)$.}
+Since $0 \notin V_1$, there exists $h \in I(V_1)$ with $h(0) \neq 0$. Put $e_0 = \deg h$ and
+$H = h(0)^{-1} h^{\mathrm{hom}} \in P \cap S_{e_0}$; note that $e_0 \ge 1$ because $V_1 \neq
+\emptyset$ implies $1 \notin I(V_1)$. Viewed as a polynomial in $Y_0$ over the subring
+$S_\infty = k[Y_1, \dots, Y_n]$, the element $H$ is monic of degree $e_0 \ge 1$. Put
+$P_\infty = P \cap S_\infty \subsetneq S_\infty$. Then the natural graded map
+$S_\infty / P_\infty \hookrightarrow B = S / P$ is injective and integral, since $B$ is generated
+over $S_\infty / P_\infty$ by $Y_0 + P$ and $H \in P$ is monic in $Y_0$. By
+Lemmas~\ref{lem:nss}, \ref{lem:homog}(3), and \ref{lem:cone-dim}(2), we have (for all $d \ge 0$,
+including $d = 0$)
+\[
+\dim_{\mathrm{Krull}}(S_\infty / P_\infty) = \dim_{\mathrm{Krull}}(S / P) = d + 1.
+\]
+Applying Lemma~\ref{lem:noether} to $P_\infty \subsetneq S_\infty$ produces $d + 1$ homogeneous
+linear forms $L_0, L_1, \dots, L_d \in (S_\infty)_1 \subseteq \mathfrak{m}_o$ such that
+$A = k[T_0, \dots, T_d] \hookrightarrow S_\infty / P_\infty$, $T_j \mapsto L_j + P_\infty$, is
+injective and integral. Composing with $S_\infty / P_\infty \hookrightarrow B$ gives an injective
+integral graded $k$-algebra homomorphism $\varphi : A \hookrightarrow B$ with
+$\varphi(T_j) = L_j + P$ and $\mathrm{ev}_o(L_j) = 0$ for all $0 \le j \le d$.
+
+\emph{Step 2: Extracting a monic irreducible homogeneous relation for $Y_0$ over $A$.}
+Extend $\varphi$ to the graded $k$-algebra homomorphism
+\[
+\Phi : A[U] = k[T_0, \dots, T_d][U] \to B = S / P, \qquad
+T_j \mapsto L_j + P \;\; (0 \le j \le d), \quad U \mapsto Y_0 + P,
+\]
+with $A[U]$ graded by total degree ($\deg T_j = \deg U = 1$). Integrality of $Y_0 + P$ over
+$\varphi(A)$ yields a monic polynomial $R(U) \in A[U]$ of degree $M \ge 1$ with $\Phi(R) = 0$.
+Replacing each coefficient $[U^j] R \in A$ ($0 \le j < M$) by its degree-$(M - j)$ homogeneous part
+gives a monic total-degree-$M$ homogeneous polynomial $Q(U) \in A[U]$ still satisfying $\Phi(Q) = 0$
+since $\Phi$ is graded. By strong induction on $M = \deg_U Q \ge 1$ (using $A^\times = k^\times$,
+homogeneity of factors of a homogeneous polynomial in a graded domain, and primality of
+$\ker \Phi$), $Q$ has a monic irreducible factor $Q_0 \in A[U]$ of some degree $1 \le e \le M$ that
+is total-degree homogeneous of degree $e$ and satisfies $\Phi(Q_0) = 0$
+(\leandecl{exists_monic_irred_totalHomog_in_ker}):
+\[
+Q_0(T_0, \dots, T_d, U) = U^e + \sum_{j = 0}^{e - 1} a_j(T_0, \dots, T_d) \, U^j,
+\qquad a_j \in A_{e - j}.
+\]
+Because $A$ is a UFD, Gauss's lemma implies that $Q_0$ remains irreducible in $K[U]$, where
+$K = \mathrm{Frac}(A)$. Hence no nonzero $W(U) \in A[U]$ with $\deg_U W < e$ satisfies $\Phi(W) = 0$
+(\leandecl{eq_zero_of_natDegree_lt_of_monic_irred_ker}): otherwise $Q_0$ and $W$ would be coprime in
+$K[U]$, clearing denominators from a B\'ezout relation would give $u Q_0 + v W = s$ with
+$0 \neq s \in A$, and applying $\Phi$ would give $\varphi(s) = 0$, contradicting injectivity of
+$\varphi$. Notice that $Q_0$ may be inseparable in $U$ in characteristic $p > 0$ without affecting
+this step.
+
+\emph{Step 3: Characteristic-free Hilbert-function bound $e \le \delta$.}
+For every integer $t \ge e$, consider the $k$-linear map
+\[
+\Psi_t : \bigoplus_{j = 0}^{e - 1} A_{t - j} \to B_t = S_t / (S_t \cap P), \qquad
+(b_0, \dots, b_{e - 1}) \mapsto \Phi\Bigl(\sum_{j = 0}^{e - 1} b_j U^j\Bigr).
+\]
+Each term $b_j U^j$ has total degree $(t - j) + j = t$, so $\Psi_t$ maps into $B_t$, and $\Psi_t$ is
+injective by Step~2 because $\sum_{j = 0}^{e - 1} b_j U^j$ has $U$-degree $< e$. Comparing
+$k$-dimensions gives
+\[
+\sum_{j = 0}^{e - 1} \binom{t - j + d}{d}
+  = \sum_{j = 0}^{e - 1} \dim_k A_{t - j}
+  \le \dim_k B_t = H_{V_1}(t)
+  \qquad (t \ge e).
+\]
+For $t \ge \max(e, t_0)$, the right-hand side is $p_P(t)$ (of degree $d$ and leading coefficient
+$\delta / \Gamma(d + 1)$) while the left-hand side is $q(t)$ for
+$q(T) = \sum_{j = 0}^{e - 1} \binom{T - j + d}{d} \in \mathbb{Q}[T]$ (of degree $d$ and leading
+coefficient $e / \Gamma(d + 1)$). Thus $p_P(t) - q(t) \ge 0$ for all $t \ge \max(e, t_0)$ and
+$\Gamma(d + 1) [T^d](p_P - q) = \delta - e$, forcing $e \le \delta$.
+
+\emph{Step 4: Dehomogenization.}
+Put $F = Q_0(L_0, \dots, L_d, Y_0) = Y_0^e + \sum_{j = 0}^{e - 1} a_j(L_0, \dots, L_d) Y_0^j \in
+S_e$. Since $F + P = \Phi(Q_0) = 0$, we have $F \in P = I(V_1)^{\mathrm{hom}}$, so
+$g_1 = \mathrm{dehom}(F) \in I(V_1)$ satisfies $V_1 \subseteq Z(g_1)$ and
+$\deg g_1 \le e \le \delta$. Since $\mathrm{ev}_o(Y_0) = 1$, $\mathrm{ev}_o(L_j) = 0$, and each
+$a_j \in A_{e - j}$ has positive degree $e - j \ge 1$, we obtain
+\[
+g_1(0) = \mathrm{ev}_o(F) = 1^e + \sum_{j = 0}^{e - 1} a_j(0, \dots, 0) \cdot 1^j = 1 \neq 0.
+\qedhere
+\]
+\end{proof}
+
+\subsection{Proofs of Theorems~\texorpdfstring{\ref{thm:cone}}{1.4} and
+\texorpdfstring{\ref{thm:upper}}{1.5}}\label{subsec:upper-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cone}]
+Let $V_0 \subseteq k^n$ be irreducible with $\dim V_0 = d$ and $\deg V_0 = \delta$.
+
+(1) Given $q \in k^n \setminus V_0$, apply Lemma~\ref{lem:sep-origin} to the translated variety
+$V_1 = \{x \in k^n : x + q \in V_0\}$ to obtain $g_1 \in k[X]$ with $\deg g_1 \le \delta$,
+$V_1 \subseteq Z(g_1)$, and $g_1(0) \neq 0$. Then $g(X) = g_1(X - q)$ satisfies
+$\deg g \le \deg g_1 \le \delta$, $V_0 \subseteq Z(g)$, and $g(q) = g_1(0) \neq 0$.
+
+(2) Let $Q \subseteq k^n \setminus V_0$ be finite, and form the $k$-linear subspace
+\[
+U = \{g \in k[X] : \deg g \le \delta \text{ and } V_0 \subseteq Z(g)\}.
+\]
+For each $q \in Q$, the linear functional $\varepsilon_q : U \to k$, $g \mapsto g(q)$, is nonzero by
+(1), so $\ker \varepsilon_q$ is a proper subspace of $U$. Because $k$ is infinite, $U$ is not
+covered by the finitely many proper subspaces $\{\ker \varepsilon_q : q \in Q\}$: inductively, given
+$g_0 \in U$ nonvanishing on $Q'$ and $h \in U$ nonvanishing at $q^*$, if $g_0(q^*) = 0$ then at most
+$|Q'|$ scalars $\lambda \in k$ satisfy $(g_0 + \lambda h)(q) = 0$ for some $q \in Q'$, so choosing
+$\lambda \in k^\times$ outside those values produces $g_0 + \lambda h \in U$ nonvanishing on
+$Q' \cup \{q^*\}$. Any $g \in U \setminus \bigcup_{q \in Q} \ker \varepsilon_q$ satisfies
+$\deg g \le \delta$, $V_0 \subseteq Z(g)$, and $g(q) \neq 0$ for all $q \in Q$.
+
+(3) With the same set $U$, part~(1) implies $V_0 = Z(U)$, so $V_0$ is defined in degree at most
+$\delta$, and Proposition~\ref{prop:equiv}(1) extracts a finite subset $G \subseteq k[X]$ with
+$\deg g \le \delta$ for all $g \in G$ and $V_0 = Z(G)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:upper}]
+Let $V \subseteq k^n$ be defined in degree at most $D$ ($D \ge 1$) with $\dim V = d$, and let
+$V_0 \in \mathrm{Irr}(V)$ satisfy $\dim V_0 = d$.
+
+We prove (2) first. Assume $V \neq V_0$. By Theorem~\ref{thm:bezout}, $d < n$, $D \ge 2$, and
+$\delta = \deg V_0 \le D^{n - d} - 1$. By Theorem~\ref{thm:cone}(3), there is a finite subset
+$G \subseteq k[X]$ with $\deg g \le \delta \le D^{n - d} - 1$ for all $g \in G$ and $V_0 = Z(G)$.
+Since $V_0 \subseteq V$, we have $V \cap V_0 = V_0$, and since $V_0$ is irreducible of dimension
+$d$, $V_0$ singles out itself in $V$ and in the standalone sense in degree $D^{n - d} - 1$.
+
+For (1), set $\mathcal{B} = \{Z \in \mathrm{Irr}(V) : Z \neq V_0 \text{ and } \dim Z = d\}$, which
+is finite by Theorem~\ref{thm:bezout}. If $\mathcal{B} = \emptyset$ (including the irreducible case
+$V = V_0$), the polynomial $g = 0$ has $\deg g = 0 \le D^{n - d} - 1$ and $V \cap Z(0) = V$ has
+$V_0$ as its unique $d$-dimensional component. If $\mathcal{B} \neq \emptyset$, then $V \neq V_0$,
+so Theorem~\ref{thm:bezout} gives $\delta = \deg V_0 \le D^{n - d} - 1$. For each
+$Z \in \mathcal{B}$, choose $q_Z \in Z \setminus V_0$ (as distinct components are incomparable), and
+apply Theorem~\ref{thm:cone}(2) to $Q = \{q_Z : Z \in \mathcal{B}\} \subseteq k^n \setminus V_0$ to
+obtain $g \in k[X]$ with $\deg g \le \delta \le D^{n - d} - 1$, $V_0 \subseteq Z(g)$, and
+$g(q_Z) \neq 0$ for all $Z \in \mathcal{B}$. Then $Z \not\subseteq Z(g)$ for every
+$Z \in \mathcal{B}$, so $Z(g)$ singles out $V_0$ in $V$ by Lemma~\ref{lem:nss}(4).
+
+For (3), if $n - d \le 2$, then $D^{n - d} - 1 \le D^2 - 1$ as $D \ge 1$, so (1) applies.
+\end{proof}
+
+\section{Sharpened binomial family and exact lower bound}\label{sec:binomial}
+
+In this section we prove Theorem~\ref{thm:binomial}. Fix integers $d \ge 1$, $n \ge d + 2$, and
+$D \ge 2$, and set $c = n - d$, so $2 \le c \le n - 1$. Recall the exponents $e_0, \dots, e_c$ in
+\eqref{eq:exp-def}, the $c$ binomial generators $h_0, \dots, h_{c - 1}$ in \eqref{eq:binom-gens}
+cutting out $V_{n, d, D} \subseteq k^n$, the coordinate $d$-plane
+$F_{n, d} = \{x \in k^n : x_1 = \dots = x_c = 0\}$, and the monomial-cylinder $d$-fold
+$M_{n, d, D} = \{x \in k^n : x_j = x_0^{e_j} \text{ for all } 1 \le j \le c\}$, with the remaining
+$d - 1$ coordinates $x_{c + 1}, \dots, x_{n - 1}$ unconstrained. Since $D \ge 2$, we have
+$\deg h_0 = \max((D - 1) + 1, 1) = D$ and $\deg h_j = \max(D, 1 + (D - 1)) = D$ for all
+$1 \le j \le c - 1$, so $V_{n, d, D}$ is defined in degree at most $D$
+(\leandecl{binomialVariety_definedInDegree}).
+
+\begin{lemma}[Exponent identities and exact two-component decomposition]\label{lem:binom-decomp}
+Let $d \ge 1$, $n \ge d + 2$, and $D \ge 2$, and set $c = n - d \ge 2$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=2pt]
+\item The exponents $e_0, e_1, \dots, e_c$ satisfy $1 = e_0 < e_1 < e_2 < \dots < e_{c - 1} < e_c$,
+  with $e_1 = (D - 1)^2 D^{c - 2} + 1 \ge 2$ (\leandecl{binomialExp_one},
+  \leandecl{binomialExp_ge_one_idx}), and obey the linear system
+  \[
+  (D - 1) + e_{c - 1} = e_c, \qquad
+  D e_j = e_{j - 1} + (D - 1) e_c \quad (1 \le j \le c - 1)
+  \]
+  (\leandecl{binomialExp_eq_first}, \leandecl{binomialExp_eq_step}).
+\item Over every field $k$ (of any characteristic, finite or infinite),
+  $V_{n, d, D} = F_{n, d} \cup M_{n, d, D}$ (\leandecl{binomialVariety_eq_union}).
+\item Over every field $k$, the single binomial $g = X_1 - X_0^{e_1}$ has total degree
+  $\deg g = (D - 1)^2 D^{c - 2} + 1$ and satisfies $V_{n, d, D} \cap Z(g) = M_{n, d, D}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) At $j = 1$, $D^{c - 1} - D^{c - 2} = (D - 1) D^{c - 2}$, giving
+$e_1 = (D - 1)^2 D^{c - 2} + 1 \ge 2 > 1 = e_0$. Since $D^{c - 1 - j}$ is positive and strictly
+decreasing for $0 \le j \le c - 1$, $e_j$ is strictly increasing on $\{0, \dots, c - 1\}$ and
+$e_{c - 1} = (D - 1)(D^{c - 1} - 1) + 1 < (D - 1) D^{c - 1} + 1 = e_c$. Moreover,
+$(D - 1) + e_{c - 1} = (D - 1) D^{c - 1} + 1 = e_c$. Since the formula
+$e_i = (D - 1)(D^{c - 1} - D^{c - 1 - i}) + 1$ also holds at $i = 0$, every $1 \le j \le c - 1$
+satisfies
+\begin{align*}
+e_{j - 1} + (D - 1) e_c
+  &= (D - 1)\bigl(D^{c - 1} - D^{c - j}\bigr) + 1 + (D - 1)^2 D^{c - 1} + (D - 1) \\
+  &= D (D - 1) D^{c - 1} - D (D - 1) D^{c - 1 - j} + D \\
+  &= D \Bigl((D - 1)\bigl(D^{c - 1} - D^{c - 1 - j}\bigr) + 1\Bigr) = D e_j.
+\end{align*}
+
+(2) Every $x \in F_{n, d}$ has $x_1 = \dots = x_c = 0$, so $h_0(x) = 0$ and $h_j(x) = 0$ for all
+$1 \le j \le c - 1$ (as $D - 1 \ge 1$). Every $x \in M_{n, d, D}$ has $x_j = x_0^{e_j}$ for all
+$0 \le j \le c$ (as $e_0 = 1$), so (1) yields
+\[
+h_0(x) = x_0^{(D - 1) + e_{c - 1}} - x_0^{e_c} = 0, \qquad
+h_j(x) = x_0^{D e_j} - x_0^{e_{j - 1} + (D - 1) e_c} = 0 \quad (1 \le j \le c - 1).
+\]
+Thus $F_{n, d} \cup M_{n, d, D} \subseteq V_{n, d, D}$. Conversely, let $x \in V_{n, d, D}$, so
+$x_c = x_0^{D - 1} x_{c - 1}$ and $x_j^D = x_{j - 1} x_c^{D - 1}$ for all $1 \le j \le c - 1$:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item If $x_c = 0$, then $x_j^D = x_{j - 1} \cdot 0^{D - 1} = 0$ and hence $x_j = 0$ for every
+  $1 \le j \le c - 1$, giving $x \in F_{n, d}$.
+\item If $x_c \neq 0$, then $x_c = x_0^{D - 1} x_{c - 1}$ gives $x_0 \neq 0$ and $x_{c - 1} \neq 0$,
+  and downward propagation along $x_j^D = x_{j - 1} x_c^{D - 1}$ gives $x_j \neq 0$ for all
+  $0 \le j \le c$. Set $r_j = x_j x_0^{-e_j} \in k^\times$ ($0 \le j \le c$), so $r_0 = 1$. By (1),
+  \[
+  r_c = (x_0^{D - 1} x_{c - 1}) x_0^{-(D - 1) - e_{c - 1}} = r_{c - 1}, \qquad
+  r_j^D = (x_{j - 1} x_c^{D - 1}) x_0^{-e_{j - 1} - (D - 1) e_c} = r_{j - 1} r_c^{D - 1}
+  \]
+  for all $1 \le j \le c - 1$. Defining $u_j = r_j r_c^{-1} \in k^\times$, we obtain
+  $u_{c - 1} = 1$ and $u_{j - 1} = r_{j - 1} r_c^{-1} = r_j^D r_c^{-D} = u_j^D$ for all
+  $1 \le j \le c - 1$. Downward induction using only positive powers $1^D = 1$ (with no root
+  extraction and no restriction on $\mathrm{char}(k)$ or roots of unity in $k$) yields $u_j = 1$ for
+  all $0 \le j \le c - 1$. In particular $u_0 = 1$ forces $r_c = r_0 u_0^{-1} = 1$, whence
+  $r_j = u_j r_c = 1$ and $x_j = x_0^{e_j}$ for all $1 \le j \le c$, so $x \in M_{n, d, D}$.
+\end{itemize}
+
+(3) Since $e_1 \ge 2$, the binomial $g = X_1 - X_0^{e_1}$ has $\deg g = e_1$ and vanishes on
+$M_{n, d, D} \subseteq V_{n, d, D}$. Conversely, if $x \in V_{n, d, D} \cap Z(g)$ lies in
+$F_{n, d}$, then $x_1 = \dots = x_c = 0$ and $0 = g(x) = -x_0^{e_1}$ gives $x_0 = 0$, whence
+$x_j = 0 = 0^{e_j}$ for all $1 \le j \le c$ and $x \in M_{n, d, D}$.
+\end{proof}
+
+\begin{lemma}[Sharp degree lower bound on separating polynomials]\label{lem:sep-lower}
+Let $k$ be an infinite field, let $d \ge 1$, $n \ge d + 2$, and $D \ge 2$, and set
+$c = n - d \ge 2$. If $f \in k[X]$ satisfies $f(x) = 0$ for all $x \in M_{n, d, D}$ and
+$f(y) \neq 0$ for some $y \in F_{n, d}$, then $\deg f \ge e_1 = (D - 1)^2 D^{c - 2} + 1$
+(\leandecl{binomial_poly_separation_lower_bound}).
+\end{lemma}
+
+\begin{proof}
+Define the two univariate polynomials $q(T), p(T) \in k[T]$ by
+\[
+q(T) = f(T, 0, \dots, 0, y_{c + 1}, \dots, y_{n - 1}), \qquad
+p(T) = f\bigl(T, T^{e_1}, \dots, T^{e_c}, y_{c + 1}, \dots, y_{n - 1}\bigr).
+\]
+Since $y \in F_{n, d}$ has $y_1 = \dots = y_c = 0$, we have $q(y_0) = f(y) \neq 0$, so $q \neq 0$
+in $k[T]$. For every $t \in k$, the point $(t, t^{e_1}, \dots, t^{e_c}, y_{c + 1}, \dots, y_{n - 1})$
+lies in $M_{n, d, D}$, so $p(t) = 0$; since $k$ is infinite, $p = 0$ in $k[T]$.
+
+Expand $f = \sum_\alpha c_\alpha X^\alpha$, partitioning multi-indices into the set $\mathcal{A}_0$
+where $\alpha_1 = \dots = \alpha_c = 0$ and its complement $\mathcal{A}_1$ where $\alpha_j \ge 1$
+for some $1 \le j \le c$. Then
+\begin{align*}
+q(T) &= \sum_{\alpha \in \mathcal{A}_0} c_\alpha
+  \Bigl(\prod_{i = c + 1}^{n - 1} y_i^{\alpha_i}\Bigr) T^{\alpha_0}, \\
+p(T) &= q(T) + \sum_{\alpha \in \mathcal{A}_1} c_\alpha
+  \Bigl(\prod_{i = c + 1}^{n - 1} y_i^{\alpha_i}\Bigr)
+  T^{\alpha_0 + \sum_{s = 1}^c \alpha_s e_s}.
+\end{align*}
+For every $\alpha \in \mathcal{A}_1$, choosing $1 \le j \le c$ with $\alpha_j \ge 1$ and using
+Lemma~\ref{lem:binom-decomp}(1) gives
+$\alpha_0 + \sum_{s = 1}^c \alpha_s e_s \ge \alpha_j e_j \ge e_j \ge e_1$. Hence the sum over
+$\mathcal{A}_1$ vanishes in every degree $0 \le r < e_1$, so $[T^r] q = [T^r] p = 0$ for all
+$0 \le r < e_1$. Because $q \neq 0$, some $r \ge e_1$ has $[T^r] q \neq 0$, so some
+$\alpha \in \mathcal{A}_0$ has $c_\alpha \neq 0$ and $\alpha_0 = r \ge e_1$, giving
+$\deg f \ge |\alpha| \ge \alpha_0 \ge e_1$.
+\end{proof}
+
+\begin{lemma}[Polynomial graph varieties;
+\leandecl{graph_cylinder_irred_dim}]\label{lem:graph}
+Let $k$ be an algebraically closed field, let $1 \le d \le n$ with $c = n - d$, and let
+$\phi_1, \dots, \phi_c \in k[T_0, \dots, T_{d - 1}]$. The graph subset
+\[
+\Gamma_\phi = \bigl\{x \in k^n : x_j = \phi_j(x_0, x_{c + 1}, \dots, x_{n - 1})
+  \text{ for all } 1 \le j \le c\bigr\}
+\]
+is an irreducible affine algebraic set with $\dim \Gamma_\phi = d$.
+\end{lemma}
+
+\begin{proof}
+Set $J = \bigl(X_j - \phi_j(X_0, X_{c + 1}, \dots, X_{n - 1}) : 1 \le j \le c\bigr) \subseteq k[X]$,
+so $\Gamma_\phi = Z(J)$. The surjective $k$-algebra homomorphism
+$\pi : k[X] \to k[T_0, \dots, T_{d - 1}]$ sending $X_0 \mapsto T_0$, $X_{c + i} \mapsto T_i$
+($1 \le i \le d - 1$), and $X_j \mapsto \phi_j(T_0, \dots, T_{d - 1})$ ($1 \le j \le c$), with
+section $\iota(T_0) = X_0$ and $\iota(T_i) = X_{c + i}$, satisfies $J \subseteq \ker \pi$ and
+$f \equiv \iota(\pi(f)) \pmod{J}$ for every $f \in k[X]$ (the set of such $f$ is a $k$-subalgebra
+containing every variable). Hence $\ker \pi = J$, so
+$k[X] / J \cong k[T_0, \dots, T_{d - 1}]$ is an integral domain of Krull dimension $d$. Thus $J$ is
+prime, $I(\Gamma_\phi) = \sqrt{J} = J$, and Lemma~\ref{lem:nss}(1), (3) shows that $\Gamma_\phi$ is
+irreducible with $\dim \Gamma_\phi = d$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:binomial}]
+Parts~(1) and (2) are Lemma~\ref{lem:binom-decomp}(2) and Lemma~\ref{lem:sep-lower}. For part~(3),
+assume $k$ is algebraically closed (hence infinite). Each generator $h_0, \dots, h_{c - 1}$ has
+total degree $D$, so $V_{n, d, D}$ is defined in degree at most $D$. Applying Lemma~\ref{lem:graph}
+with $\phi_j = 0$ and with $\phi_j = T_0^{e_j}$ ($1 \le j \le c$) shows that $F_{n, d}$ and
+$M_{n, d, D}$ are irreducible affine algebraic sets of dimension $d$
+(\leandecl{flat_and_monomial_components_props}). Defining $y, z \in k^n$ by $y_0 = 1$, $y_i = 0$
+($1 \le i < n$) and $z_i = 1$ ($0 \le i \le c$), $z_i = 0$ ($c < i < n$), we have
+$y \in F_{n, d} \setminus M_{n, d, D}$ and $z \in M_{n, d, D} \setminus F_{n, d}$, so $F_{n, d}$ and
+$M_{n, d, D}$ are incomparable and hence form the two distinct irreducible components of
+$V_{n, d, D} = F_{n, d} \cup M_{n, d, D}$, with $\dim V_{n, d, D} = d$ by Lemma~\ref{lem:nss}(3).
+
+By Lemma~\ref{lem:binom-decomp}(3), $g = X_1 - X_0^{e_1}$ has
+$\deg g = (D - 1)^2 D^{n - d - 2} + 1$ and satisfies $V_{n, d, D} \cap Z(g) = M_{n, d, D}$, so
+$Z(g)$ singles out $M_{n, d, D}$ in $V_{n, d, D}$. Finally, if $W = Z(F_W)$ is defined in degree at
+most $B$ and singles out $M_{n, d, D}$ in $V_{n, d, D}$, then Lemma~\ref{lem:nss}(4) yields
+$M_{n, d, D} \subseteq Z(F_W)$ and some $y' \in F_{n, d} \setminus Z(F_W)$; picking $f \in F_W$ with
+$f(y') \neq 0$ and applying Lemma~\ref{lem:sep-lower} gives
+$B \ge \deg f \ge (D - 1)^2 D^{n - d - 2} + 1$.
+\end{proof}
+
+Table~\ref{tab:comparison} displays the lower bound $(D - 1)^2 D^{c - 2} + 1$ of
+Theorem~\ref{thm:binomial} alongside the upper bound $D^c - 1$ of Theorem~\ref{thm:upper} for
+representative pairs of codimension $c = n - d \ge 2$ and degree $D \ge 2$ (for every $d \ge 1$ and
+$n = d + c$).
+
+\begin{table}[htbp]
+\centering
+\caption{Lower bound $(D - 1)^2 D^{c - 2} + 1$ and upper bound $D^c - 1$ for
+$\Delta_k(d + c, d, D)$ ($d \ge 1$, $c \ge 2$, $D \ge 2$).}
+\label{tab:comparison}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$c$ & $D$ & $(D - 1)^2 D^{c - 2} + 1$ & $D^c - 1$ & Gap & Ratio \\
+\midrule
+$2$ & $2$ & $2$ & $3$ & $1$ & $0.6667$ \\
+$2$ & $3$ & $5$ & $8$ & $3$ & $0.6250$ \\
+$2$ & $4$ & $10$ & $15$ & $5$ & $0.6667$ \\
+$2$ & $5$ & $17$ & $24$ & $7$ & $0.7083$ \\
+$3$ & $2$ & $3$ & $7$ & $4$ & $0.4286$ \\
+$3$ & $3$ & $13$ & $26$ & $13$ & $0.5000$ \\
+$3$ & $4$ & $37$ & $63$ & $26$ & $0.5873$ \\
+$3$ & $5$ & $81$ & $124$ & $43$ & $0.6532$ \\
+$4$ & $2$ & $5$ & $15$ & $10$ & $0.3333$ \\
+$4$ & $3$ & $37$ & $80$ & $43$ & $0.4625$ \\
+$4$ & $4$ & $145$ & $255$ & $110$ & $0.5686$ \\
+$5$ & $2$ & $9$ & $31$ & $22$ & $0.2903$ \\
+$6$ & $2$ & $17$ & $63$ & $46$ & $0.2698$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Projective degree versus singling-out degree at $c = 2$,
+$D = 2$]\label{rem:twisted-cubic}
+For $c = n - d = 2$ and $D = 2$ (for example, curves defined by quadrics in $\mathbb{A}^3_k$),
+Table~\ref{tab:comparison} gives $2 \le \Delta_k(n, n - 2, 2) \le 3$, and we do not assert that the
+upper bound $3$ is attained. Indeed, the projective-degree bound $\deg V_0 \le D^2 - 1 = 3$ of
+Theorem~\ref{thm:bezout} is attained when $V = V_0 \cup L \subseteq \mathbb{A}^3_k$ is an
+intersection of two quadrics decomposing into a twisted cubic curve $V_0$ ($\deg V_0 = 3$) and a
+line $L$ ($\deg L = 1$), such as
+$V_{3, 1, 2} = Z(X_0 X_1 - X_2,\, X_1^2 - X_0 X_2) = F_{3, 1} \cup M_{3, 1, 2}$ with
+$M_{3, 1, 2} = \{(t, t^2, t^3) : t \in k\}$. Yet $M_{3, 1, 2}$ is already singled out in
+$V_{3, 1, 2}$ by the quadric $X_1 - X_0^2 = 0$ of degree $e_1 = 2 < 3$, without requiring the full
+cone degree $3$. For every fixed $c \ge 2$ as $D \to \infty$, by contrast, both endpoints of
+\eqref{eq:sandwich} are asymptotic to $D^c$:
+\[
+\frac{(D - 1)^2 D^{c - 2} + 1}{D^c - 1}
+  = 1 - \frac{2}{D} + \frac{1}{D^2} + O\bigl(D^{-c}\bigr) \longrightarrow 1.
+\]
+\end{remark}
+
+\section{Complete codimension sandwich and refutations}\label{sec:sandwich}
+
+We now combine Theorems~\ref{thm:boundary}, \ref{thm:upper}, and \ref{thm:binomial} to prove
+Theorem~\ref{thm:sandwich} and Corollary~\ref{cor:mo391224}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:sandwich}]
+(1) Let $d \ge 1$, $n \ge d + 2$, and $D \ge 2$, and put $c = n - d \ge 2$. Expanding
+$(D - 1)^2 = D^2 - 2 D + 1$ gives $D^c = (D - 1)^2 D^{c - 2} + (2 D - 1) D^{c - 2}$. Since
+$D \ge 2$ and $D^{c - 2} \ge 1$, we have $(2 D - 1) D^{c - 2} \ge 3$, so
+$(D - 1)^2 D^{c - 2} + 1 \le D^c - 2 < D^c - 1$, and
+\[
+(D^c - 1) - \bigl((D - 1)^2 D^{c - 2} + 1\bigr)
+  = (2 D - 1) D^{c - 2} - 2
+  < 2 D \cdot D^{c - 2} = 2 D^{c - 1}.
+\]
+The single-hypersurface upper bound $D^{n - d} - 1$ for every pair $(V, V_0)$ is
+Theorem~\ref{thm:upper}(1), and the pair $(V_{n, d, D}, M_{n, d, D})$ forcing
+$B \ge (D - 1)^2 D^{n - d - 2} + 1$ is Theorem~\ref{thm:binomial}(3).
+
+(2) Let $1 \le n \le 3$, $D \ge 1$, $V \subseteq k^n$ be defined in degree at most $D$ with
+$\dim V = d$, and $V_0 \in \mathrm{Irr}(V)$ satisfy $\dim V_0 = d$. If $D = 1$,
+Theorem~\ref{thm:boundary}(1) gives $V = V_0$, so $g = 0$ has $\deg g = 0 = D^2 - 1$ and $Z(0)$
+singles out $V_0$ in $V$. If $D \ge 2$ and $d = 0$, Theorem~\ref{thm:boundary}(3) provides
+$g \in k[X]$ with $\deg g \le 1 \le 3 \le D^2 - 1$ such that $Z(g)$ singles out $V_0$ in $V$. If
+$D \ge 2$ and $d \ge 1$, then $n \le 3$ gives $n - d \le 2$, and Theorem~\ref{thm:upper}(3) provides
+$g \in k[X]$ with $\deg g \le D^2 - 1$ such that $Z(g)$ singles out $V_0$ in $V$.
+
+(3) Fix $B \ge 0$, and suppose for contradiction that some $C \in \mathbb{N}$ sufficed for all
+curves ($d = 1$) in $k^{B + 3}$ across all $D \ge 1$. Set $n = B + 3$ (so $n - d - 2 = B + 1$) and
+$D = C + 4 \ge 4$. Applying Theorem~\ref{thm:binomial}(3) to $(V_{n, 1, D}, M_{n, 1, D})$ yields
+$(D - 1)^2 D^{B + 1} + 1 \le C (D^B + 1)$. However, since $D - 1 = C + 3 \ge 3$, $D \ge C + 1$, and
+$D^B \ge 1$, we have
+\[
+C (D^B + 1) \le 2 C D^B < 9 (C + 1) D^B \le (D - 1)^2 D^{B + 1} < (D - 1)^2 D^{B + 1} + 1,
+\]
+a contradiction.
+
+(4) Fix $f : \mathbb{N} \to \mathbb{N}$ and $A \ge 0$, and suppose for contradiction that for every
+$n \ge 1$, every curve $V \subseteq k^n$ defined in degree at most $2$ with $\dim V = 1$, and every
+$1$-dimensional component $V_0 \in \mathrm{Irr}(V)$, some $W$ defined in degree at most
+$f(2)(n^A + 1)$ singles out $V_0$ in $V$. Set
+\[
+M = f(2) + 1, \qquad u = A + 1 \ge 1, \qquad v = M + 4 \ge 5, \qquad
+s = 2 u v \ge 10, \qquad n = 2^s.
+\]
+Using the elementary bound $2^m \ge m + 1$ ($m \in \mathbb{N}$), we have $n = 2^s \ge 11 \ge 3$, so
+Theorem~\ref{thm:binomial}(3) applied to $(V_{n, 1, 2}, M_{n, 1, 2})$ gives
+$2^{n - 3} + 1 \le f(2)(n^A + 1)$. On the other hand, $n^A + 1 = 2^{s A} + 1 \le 2 \cdot 2^{s A}$
+and $f(2) \le M \le 2^M$, so $f(2)(n^A + 1) \le 2^{M + s A + 1}$. Moreover,
+$s A = 2 u v A \le 2 u^2 v < (u v)^2$ (as $u \ge 1$ and $v \ge 5 > 2$) and
+$M + 5 = v + 1 \le 2 u v + 1$, whence
+\[
+M + s A + 5 < (u v)^2 + 2 u v + 1 = (u v + 1)^2 \le (2^{u v})^2 = 2^{2 u v} = n,
+\]
+so $M + s A + 1 < n - 4 < n - 3$ and therefore
+$f(2)(n^A + 1) \le 2^{M + s A + 1} < 2^{n - 3} < 2^{n - 3} + 1$, a contradiction.
+
+(5) Fix $A, B \ge 0$. If some $C \in \mathbb{N}$ yielded a bound $C (n^A D^B + 1)$ for all
+$(n, D, d)$, then specializing to $n = B + 3$ and $d = 1$ would yield a bound $C' (D^B + 1)$ with
+$C' = C (B + 3)^A$ (since $(B + 3)^A \ge 1$), contradicting (3).
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:mo391224}]
+Let $k$ be any algebraically closed field (in particular $k = \mathbb{C}$). Suppose for
+contradiction that $C \ge 0$ had the stated property, and set $n = 4$, $d = 1$, and $D = 4 C + 4$
+(so $n - d = 3$ and $D \ge 4$). By Theorem~\ref{thm:binomial}(3), the affine curve
+$V_{4, 1, D} \subseteq k^4$ cut out by the three degree-$D$ binomials
+\[
+X_0^{D - 1} X_2 - X_3 = 0, \qquad
+X_1^D - X_0 X_3^{D - 1} = 0, \qquad
+X_2^D - X_1 X_3^{D - 1} = 0
+\]
+is defined in degree at most $D$ with $\dim V_{4, 1, D} = 1$, its monomial component
+\[
+M_{4, 1, D} = \bigl\{(t,\, t^{(D - 1)^2 D + 1},\, t^{(D - 1)(D^2 - 1) + 1},\,
+  t^{(D - 1) D^2 + 1}) : t \in k\bigr\}
+\]
+lies in $\mathrm{Irr}(V_{4, 1, D})$ with $\dim M_{4, 1, D} = 1$, and applying the assumed bound
+$B = C (4 D^2 + 1)$ gives $(D - 1)^2 D + 1 \le C (4 D^2 + 1)$. Substituting $D = 4 C + 4$ yields
+\begin{align*}
+\bigl((D - 1)^2 D + 1\bigr) - C (4 D^2 + 1)
+  &= (4 C + 3)^2 (4 C + 4) + 1 - C\bigl(4 (4 C + 4)^2 + 1\bigr) \\
+  &= (64 C^3 + 160 C^2 + 132 C + 37) - (64 C^3 + 128 C^2 + 65 C) \\
+  &= 32 C^2 + 67 C + 37 \ge 37 > 0,
+\end{align*}
+a contradiction. By the converse implication of Proposition~\ref{prop:equiv}(2), no $W$ can single
+out $M_{4, 1, D}$ in the standalone sense in degree $C (4 D^2 + 1)$ either.
+\end{proof}
+
+\section{Formalization overview}\label{sec:lean}
+
+All definitions, intermediate lemmas, and main results of Sections~\ref{sec:intro}--\ref{sec:sandwich}
+are formalized in the standalone Lean~4 module \texttt{Mathoverflow391224.lean} (7,794 lines, 205
+declarations in namespace \leandecl{Mathoverflow391224}: 18 public definitions, 8 exported
+theorems, and 179 private declarations) over 7 selective Mathlib imports covering algebraically
+closed fields, homogeneous multivariate polynomials, graded radical ideals, height-one primes in
+UFDs, going-down for integrally closed domains, polynomial Krull dimension, and Hilbert's
+Nullstellensatz. Every public theorem is universe-polymorphic over the base field $k$, uses no
+\texttt{sorry}, \texttt{decide}, \texttt{native\_decide}, or heartbeat overrides, and depends only
+on the three standard Lean~4 axioms \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}.
+
+Tables~\ref{tab:defs}, \ref{tab:thms}, and \ref{tab:lemmas} index all 18 public definitions, all 8
+exported theorems, and the principal internal lemmas in \texttt{Mathoverflow391224.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Public definitions in \texttt{Mathoverflow391224.lean}.}
+\label{tab:defs}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Declaration & Mathematical object & Line \\
+\midrule
+\leandecl{zeroLocus} & Affine zero locus $Z(F) \subseteq k^n$ & 51 \\
+\leandecl{IsAlgebraicSet} & Affine algebraic set $V = Z(F)$ & 56 \\
+\leandecl{DefinedInDegree} & Degree-bounded algebraic set ($\deg f \le D$) & 61 \\
+\leandecl{IsIrredAlgebraic} & Zariski-irreducible algebraic set in $k^n$ & 67 \\
+\leandecl{IsIrredComponent} & Irreducible component $Z \in \mathrm{Irr}(V)$ & 74 \\
+\leandecl{HasIrredChain} & Strictly increasing irreducible chain of length $d$ & 80 \\
+\leandecl{HasAlgDim} & Exact Zariski dimension $\dim V = d$ & 86 \\
+\leandecl{SinglesOut} & Intersection singling out via $V \cap W$ & 91 \\
+\leandecl{SinglesOutStandalone} & Standalone degree-$B$ isolation of $V_0$ & 98 \\
+\leandecl{homogenizePoly} & Homogenization $f^{\mathrm{hom}} \in k[Y_0, \dots, Y_n]$ & 106 \\
+\leandecl{projClosureIdeal} & Projective closure ideal $I^{\mathrm{proj}}(V)$ & 114 \\
+\leandecl{projHilbertFn} & Projective Hilbert function $H_V(t)$ & 120 \\
+\leandecl{HasProjectiveDegree} & Normalized projective degree $\deg V = \delta$ & 129 \\
+\leandecl{binomialExp} & Exponent sequence $e_j$ in \eqref{eq:exp-def} & 140 \\
+\leandecl{binomialGenerators} & Degree-$D$ binomial generators $\mathcal{G}_{n, d, D}$ & 148 \\
+\leandecl{binomialVariety} & Sharpened binomial variety $V_{n, d, D}$ & 158 \\
+\leandecl{flatComponent} & Coordinate $d$-plane component $F_{n, d}$ & 162 \\
+\leandecl{monomialComponent} & Monomial-cylinder $d$-fold component $M_{n, d, D}$ & 167 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exported theorems in \texttt{Mathoverflow391224.lean}.}
+\label{tab:thms}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Declaration & Paper statement & Line \\
+\midrule
+\leandecl{singling_out_formulation_equivalence} & Proposition~\ref{prop:equiv} & 441 \\
+\leandecl{exact_boundary_and_hypersurface_classification} & Theorem~\ref{thm:boundary} & 1556 \\
+\leandecl{weighted_affine_bezout} & Theorem~\ref{thm:bezout} & 5392 \\
+\leandecl{irreducible_cone_projection} & Theorem~\ref{thm:cone} & 6714 \\
+\leandecl{sharp_singling_out_upper_bound} & Theorem~\ref{thm:upper} & 6794 \\
+\leandecl{binomial_family_exact_threshold} & Theorem~\ref{thm:binomial} & 7477 \\
+\leandecl{codimension_sandwich_and_refutations} & Theorem~\ref{thm:sandwich} & 7575 \\
+\leandecl{not_mathoverflow_391224} & Corollary~\ref{cor:mo391224} & 7763 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Principal internal lemmas in \texttt{Mathoverflow391224.lean}.}
+\label{tab:lemmas}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Declaration & Role in proof & Line \\
+\midrule
+\leandecl{isIrredAlgebraic_iff_isPrime} & Lemma~\ref{lem:nss}(1) prime bijection & 574 \\
+\leandecl{isIrredComponent_iff_minimalPrime} & Lemma~\ref{lem:nss}(2) minimal primes & 653 \\
+\leandecl{hasAlgDim_iff_ringKrullDim} & Lemma~\ref{lem:nss}(3) Krull dimension & 822 \\
+\leandecl{principal_of_hasAlgDim_pred} & Codimension-$1$ principal primes & 1262 \\
+\leandecl{projClosureIdeal_isPrime} & Lemma~\ref{lem:homog}(3) closure primes & 2533 \\
+\leandecl{graded_linear_noether_normalization} & Lemma~\ref{lem:noether} linear normalization & 3008 \\
+\leandecl{minimalPrimes_homogeneous_hypersurface_unmixed} & Lemma~\ref{lem:cone-dim}(1) unmixedness & 3321 \\
+\leandecl{ringKrullDim_quotient_homogPrime_eq_succ} & Lemma~\ref{lem:cone-dim}(2) cone dimension & 3432 \\
+\leandecl{exists_hilbert_poly} & Lemma~\ref{lem:hilbert-serre}(1) Hilbert--Serre & 4664 \\
+\leandecl{graded_prime_filtration} & Lemma~\ref{lem:hilbert-serre}(2) prime filtration & 4746 \\
+\leandecl{hilbert_poly_homogeneous_prime} & Lemma~\ref{lem:hilbert-serre}(3) degree $\ge 1$ & 4829 \\
+\leandecl{affine_hypersurface_bezout_step} & Corollary~\ref{cor:affine-step} B\'ezout step & 5092 \\
+\leandecl{exists_monic_irred_totalHomog_in_ker} & Lemma~\ref{lem:sep-origin} homogeneous factor & 6052 \\
+\leandecl{cone_projection_at_origin} & Lemma~\ref{lem:sep-origin} origin separation & 6181 \\
+\leandecl{binomialVariety_eq_union} & Lemma~\ref{lem:binom-decomp}(2) two components & 6973 \\
+\leandecl{binomial_poly_separation_lower_bound} & Lemma~\ref{lem:sep-lower} degree $\ge e_1$ & 7128 \\
+\leandecl{graph_cylinder_irred_dim} & Lemma~\ref{lem:graph} graph cylinders & 7294 \\
+\leandecl{flat_and_monomial_components_props} & Irreducibility and $\dim = d$ & 7420 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{11}
+
+\bibitem{Bro87}
+W.~D. Brownawell, \emph{Bounds for the degrees in the Nullstellensatz}, Ann. of Math. (2)
+\textbf{126} (1987), no.~3, 577--591, \url{https://doi.org/10.2307/1971361}.
+
+\bibitem{Dub90}
+T.~W. Dub\'e, \emph{The structure of polynomial ideals and Gr\"obner bases}, SIAM J. Comput.
+\textbf{19} (1990), no.~4, 750--773, \url{https://doi.org/10.1137/0219053}.
+
+\bibitem{Eis95}
+D.~Eisenbud, \emph{Commutative Algebra with a View Toward Algebraic Geometry}, Graduate Texts in
+Mathematics, vol.~150, Springer-Verlag, New York, 1995,
+\url{https://doi.org/10.1007/978-1-4612-5350-1}.
+
+\bibitem{Ful98}
+W.~Fulton, \emph{Intersection Theory}, 2nd ed., Ergebnisse der Mathematik und ihrer Grenzgebiete
+(3), vol.~2, Springer-Verlag, Berlin, 1998, \url{https://doi.org/10.1007/978-1-4612-1700-8}.
+
+\bibitem{Har77}
+R.~Hartshorne, \emph{Algebraic Geometry}, Graduate Texts in Mathematics, vol.~52, Springer-Verlag,
+New York, 1977, \url{https://doi.org/10.1007/978-1-4757-3849-0}.
+
+\bibitem{Hei83}
+J.~Heintz, \emph{Definability and fast quantifier elimination in algebraically closed fields},
+Theoret. Comput. Sci. \textbf{24} (1983), no.~3, 239--277,
+\url{https://doi.org/10.1016/0304-3975(83)90002-6}.
+
+\bibitem{Hel21}
+H A Helfgott, \emph{Singling out irreducible components}, MathOverflow question~391224, April 26,
+2021, \url{https://mathoverflow.net/questions/391224}.
+
+\bibitem{Jel05}
+Z.~Jelonek, \emph{On the effective Nullstellensatz}, Invent. Math. \textbf{162} (2005), no.~1,
+1--17, \url{https://doi.org/10.1007/s00222-004-0434-8}.
+
+\bibitem{Kol88}
+J.~Koll\'ar, \emph{Sharp effective Nullstellensatz}, J. Amer. Math. Soc. \textbf{1} (1988), no.~4,
+963--975, \url{https://doi.org/10.2307/1990996}.
+
+\bibitem{MW83}
+D.~W. Masser and G.~W\"ustholz, \emph{Fields of large transcendence degree generated by values of
+elliptic functions}, Invent. Math. \textbf{72} (1983), no.~3, 407--464,
+\url{https://doi.org/10.1007/BF01398396}.
+
+\bibitem{MM82}
+E.~W. Mayr and A.~R. Meyer, \emph{The complexity of the word problems for commutative semigroups
+and polynomial ideals}, Adv. in Math. \textbf{46} (1982), no.~3, 305--329,
+\url{https://doi.org/10.1016/0001-8708(82)90048-2}.
+
+\end{thebibliography}
+
+\end{document}
