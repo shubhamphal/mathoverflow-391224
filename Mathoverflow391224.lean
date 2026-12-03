@@ -1,5 +1,5 @@
 module
-
+public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.GradedAlgebra.Radical
